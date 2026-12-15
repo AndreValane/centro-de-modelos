@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Centro de Modelos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 6l8 4.5v9L16 24l-8-4.5v-9L16 6z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M8 10.5l8 4.5 8-4.5M16 15v9' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <div class="marca">
+        <div class="marca-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7L12 2.5Z"/>
+            <path d="M3.5 7 12 11.75 20.5 7"/>
+            <path d="M12 11.75V21.5"/>
+          </svg>
+        </div>
+        <div class="marca-texto">
+          <h1>Centro de Modelos</h1>
+          <p class="subtitulo">Escolha um modelo, preencha os dados, pré-visualize em 2D e 3D e gere os arquivos .3mf para impressão.</p>
+        </div>
+      </div>
+      <span class="topo-chip">Impressão 3D · .3mf</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="coluna-galeria" aria-label="Galeria de modelos">
+      <div class="galeria-cabecalho">
+        <h2>Modelos</h2>
+        <span class="contagem" id="contagem-modelos" hidden></span>
+      </div>
+      <div class="importar-modelo">
+        <button type="button" class="botao botao-primario botao-importar" id="btn-importar-modelo" title="Adicionar um arquivo STL ou 3MF à galeria">
+          <span aria-hidden="true">⬆</span>
+          <span id="btn-importar-modelo-texto">Importar STL / 3MF</span>
+        </button>
+        <input type="file" id="input-importar-modelo" accept=".stl,.3mf,model/stl,model/3mf" hidden tabindex="-1">
+        <p class="importar-status" id="importar-status" role="status" hidden></p>
+      </div>
+      <div class="galeria" id="galeria" aria-live="polite">
+        <p class="galeria-carregando"><span class="spinner" aria-hidden="true"></span> Carregando modelos…</p>
+      </div>
+      <p class="galeria-rodape">As alterações são salvas automaticamente no computador. Você também pode importar peças STL ou 3MF para a galeria.</p>
+    </aside>
+
+    <main class="area-principal" id="area-principal">
+      <section class="cartao estado-pagina" id="estado-carregando">
+        <span class="spinner spinner-grande" aria-hidden="true"></span>
+        <h2>Carregando modelos…</h2>
+        <p>Aguarde enquanto o servidor local prepara a galeria.</p>
+      </section>
+
+      <section class="cartao estado-pagina" id="estado-erro" role="alert" hidden>
+        <div class="estado-icone estado-icone-erro" aria-hidden="true">!</div>
+        <h2>Não foi possível carregar os modelos</h2>
+        <p id="estado-erro-texto"></p>
+        <button type="button" class="botao botao-primario" id="btn-tentar-carregar">Tentar novamente</button>
+      </section>
+
+      <section class="cartao estado-pagina" id="estado-vazio" hidden>
+        <div class="estado-icone" aria-hidden="true">◇</div>
+        <h2>Nenhum modelo disponível</h2>
+        <p>Nenhum manifesto <code>modelo.json</code> foi encontrado na pasta de modelos do projeto.</p>
+      </section>
+
+      <div id="conteudo-modelo" hidden>
+        <header class="cartao cabecalho-modelo">
+          <div class="modelo-icone" id="modelo-icone" aria-hidden="true">◆</div>
+          <div class="modelo-titulos">
+            <h2 id="modelo-nome"></h2>
+            <p id="modelo-descricao"></p>
+          </div>
+          <div class="modelo-acoes">
+            <button type="button" id="estado-salvamento" class="selo-salvamento" data-estado="salvo" disabled title="Estado do salvamento">
+              <span class="selo-ponto" aria-hidden="true"></span>
+              <span id="estado-salvamento-texto">Tudo salvo</span>
+            </button>
+            <button type="button" id="btn-excluir-modelo" class="botao botao-perigo-secundario botao-pequeno btn-excluir-modelo" title="Excluir este modelo da galeria">
+              <span class="icone-excluir" aria-hidden="true">🗑</span>
+              <span id="btn-excluir-modelo-texto">Excluir modelo</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="alerta alerta-erro" id="aviso-erro-modelo" role="alert" hidden></div>
+
+        <div class="workspace">
+          <div class="coluna-edicao">
+            <!-- Itens / variantes -->
+            <section class="cartao secao" aria-labelledby="titulo-itens">
+              <div class="secao-cabecalho">
+                <div>
+                  <h3 class="secao-titulo" id="titulo-itens">Itens e variantes</h3>
+                  <p class="secao-descricao">Cada item gera um arquivo .3mf separado.</p>
+                </div>
+                <button type="button" class="botao botao-secundario botao-pequeno" id="btn-novo-item">＋ Novo item</button>
+              </div>
+              <ul class="lista-itens" id="lista-itens" aria-label="Itens do modelo"></ul>
+              <p class="vazio-lista" id="itens-vazio" hidden>Nenhum item ainda. Clique em <strong>Novo item</strong> para começar.</p>
+            </section>
+
+            <!-- Formulário do item selecionado -->
+            <section class="cartao secao" aria-labelledby="titulo-dados-item">
+              <div class="secao-cabecalho">
+                <div>
+                  <h3 class="secao-titulo" id="titulo-dados-item">Dados do item</h3>
+                  <p class="secao-descricao" id="dados-item-sub">Selecione um item para editar.</p>
+                </div>
+              </div>
+              <p class="dica-face-form" id="dica-face-form" hidden></p>
+              <div class="formulario" id="form-item"></div>
+              <p class="vazio-form" id="form-item-vazio" hidden>Nenhum item selecionado. Selecione um item na lista acima ou crie um novo.</p>
+            </section>
+
+            <!-- Parâmetros globais do modelo -->
+            <details class="cartao secao-recolhivel" id="secao-parametros">
+              <summary class="resumo-recolhivel">
+                <span class="seta" aria-hidden="true">▸</span>
+                <span class="resumo-textos">
+                  <span class="secao-titulo">Configurações do modelo</span>
+                  <span class="secao-descricao">Ajustes globais usados em todos os itens.</span>
+                </span>
+                <span class="pill-contagem" id="contagem-parametros" hidden></span>
+              </summary>
+              <div class="formulario grade-parametros" id="form-parametros"></div>
+              <p class="vazio-form" id="parametros-vazio" hidden>Este modelo não possui configurações ajustáveis.</p>
+            </details>
+          </div>
+
+          <div class="coluna-preview">
+            <!-- Pré-visualização -->
+            <section class="cartao painel-preview" aria-labelledby="titulo-preview">
+              <h3 class="titulo-oculto" id="titulo-preview">Pré-visualização</h3>
+              <div class="preview-topo">
+                <div class="abas" role="tablist" aria-label="Modo de pré-visualização">
+                  <button type="button" class="aba ativa" role="tab" id="aba-frente" data-aba="frente" aria-selected="true" aria-controls="painel-frente">Frente</button>
+                  <button type="button" class="aba" role="tab" id="aba-verso" data-aba="verso" aria-selected="false" aria-controls="painel-verso" tabindex="-1">Verso</button>
+                  <button type="button" class="aba" role="tab" id="aba-3d" data-aba="3d" aria-selected="false" aria-controls="painel-3d" tabindex="-1">3D</button>
+                </div>
+                <button type="button" class="botao botao-fantasma botao-pequeno" id="btn-atualizar-preview" title="Atualizar a pré-visualização agora">
+                  <span class="icone-girar" aria-hidden="true">↻</span>
+                  <span>Atualizar pré-visualização</span>
+                </button>
+              </div>
+
+              <div class="preview-caixa" id="preview-caixa">
+                <div class="preview-cena" id="preview-cena" data-modo="frente">
+                  <div class="preview-painel" id="painel-frente" data-painel="frente" role="tabpanel" aria-labelledby="aba-frente">
+                    <img id="img-frente" alt="Pré-visualização da frente do item" draggable="false">
+                  </div>
+                  <div class="preview-painel" id="painel-verso" data-painel="verso" role="tabpanel" aria-labelledby="aba-verso" hidden>
+                    <img id="img-verso" alt="Pré-visualização do verso do item" draggable="false">
+                    <div class="preview-painel-vazio" id="aviso-sem-verso" hidden>
+                      <div class="preview-vazio-icone" aria-hidden="true">◌</div>
+                      <strong>Verso indisponível</strong>
+                      <span>Este modelo não tem visualização do verso.</span>
+                    </div>
+                  </div>
+                  <div class="preview-painel" id="painel-3d" data-painel="3d" role="tabpanel" aria-labelledby="aba-3d" hidden>
+                    <div class="visor3d" id="visor3d">
+                      <div class="visor3d-sobreposicao" id="visor3d-msg" hidden></div>
+                      <div class="visor3d-dica" id="visor3d-dica" hidden>Arraste para girar · role para ampliar</div>
+                    </div>
+                    <div class="visor3d-barra" id="visor3d-barra" hidden>
+                      <span class="visor3d-barra-texto" id="visor3d-barra-texto">Escolha o campo e ative “Selecionar face” para aplicar uma face a:</span>
+                      <div class="visor3d-destinos" id="visor3d-destinos" role="group" aria-label="Aplicar a face clicada a"></div>
+                      <div class="visor3d-modos" id="visor3d-modos" role="group" aria-label="Modo de seleção de face"></div>
+                    </div>
+                  </div>
+
+                  <div class="preview-vazio" id="preview-vazio">
+                    <div class="preview-vazio-icone" aria-hidden="true">◌</div>
+                    <strong id="preview-vazio-titulo">Pré-visualização</strong>
+                    <span id="preview-vazio-texto">Selecione um item para visualizar.</span>
+                  </div>
+
+                  <div class="preview-erro" id="preview-erro" role="alert" hidden>
+                    <div class="preview-erro-icone" aria-hidden="true">⚠</div>
+                    <strong>Não foi possível gerar a pré-visualização</strong>
+                    <p id="preview-erro-texto"></p>
+                    <span class="preview-erro-dica">Ajuste os campos ou as configurações e tente novamente.</span>
+                  </div>
+                </div>
+
+                <div class="preview-carregando" id="preview-carregando" hidden>
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>Atualizando pré-visualização…</span>
+                </div>
+              </div>
+
+              <div class="preview-detalhes" id="preview-detalhes" hidden>
+                <div class="bloco-info" id="bloco-info" hidden>
+                  <h4>Informações</h4>
+                  <ul class="lista-info" id="lista-info"></ul>
+                </div>
+                <div class="bloco-avisos" id="bloco-avisos" role="status" hidden>
+                  <h4><span aria-hidden="true">⚠</span> Avisos</h4>
+                  <ul class="lista-avisos" id="lista-avisos"></ul>
+                </div>
+                <div class="arquivo-sugerido" id="arquivo-sugerido" hidden>
+                  <span class="arquivo-sugerido-rotulo">Arquivo sugerido</span>
+                  <code id="arquivo-sugerido-valor"></code>
+                </div>
+              </div>
+            </section>
+
+            <!-- Geração -->
+            <section class="cartao secao-geracao" aria-labelledby="titulo-geracao">
+              <div class="secao-cabecalho">
+                <div>
+                  <h3 class="secao-titulo" id="titulo-geracao">Gerar arquivos .3mf</h3>
+                  <p class="secao-descricao">Os arquivos são gravados na pasta de saída do projeto. Escolha o material e a qualidade de impressão para gerar arquivos prontos para imprimir.</p>
+                </div>
+              </div>
+              <div class="perfil-geracao">
+                <div class="perfil-campos">
+                  <div class="perfil-campo">
+                    <label class="campo-rotulo perfil-rotulo" for="seletor-material">Material</label>
+                    <div class="select-envolto">
+                      <select class="entrada" id="seletor-material" aria-describedby="perfil-descricao perfil-aviso"></select>
+                    </div>
+                  </div>
+                  <div class="perfil-campo">
+                    <label class="campo-rotulo perfil-rotulo" for="seletor-qualidade">Qualidade</label>
+                    <div class="select-envolto">
+                      <select class="entrada" id="seletor-qualidade" aria-describedby="perfil-descricao perfil-aviso"></select>
+                    </div>
+                  </div>
+                </div>
+                <p class="ajuda perfil-descricao" id="perfil-descricao" hidden></p>
+                <p class="perfil-aviso" id="perfil-aviso" role="status" hidden></p>
+              </div>
+              <div class="grade-geracao">
+                <button type="button" class="botao botao-primario" id="btn-gerar-este">Gerar este (.3mf)</button>
+                <button type="button" class="botao botao-secundario" id="btn-gerar-todos">Gerar todos (.3mf)</button>
+              </div>
+              <div class="resultados-geracao" id="resultados-geracao" aria-live="polite"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <datalist id="lista-logos"></datalist>
+
+  <dialog id="dialogo-confirmar" class="dialogo" aria-labelledby="dialogo-titulo">
+    <form method="dialog" class="dialogo-conteudo">
+      <div class="dialogo-icone" aria-hidden="true">!</div>
+      <h3 id="dialogo-titulo">Confirmar</h3>
+      <p id="dialogo-mensagem"></p>
+      <div class="dialogo-acoes">
+        <button type="submit" value="cancelar" class="botao botao-secundario" id="dialogo-cancelar" autofocus>Cancelar</button>
+        <button type="submit" value="confirmar" class="botao botao-perigo" id="dialogo-confirmar-btn">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="aviso-noscript">O Centro de Modelos precisa de JavaScript ativado para funcionar.</div>
+  </noscript>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# ------------------------------------------------------------------ Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# ---------------------------------------------- Node / editores / sistema
+node_modules/
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ------------------------------------------ Ambiente e segredos locais
+.env
+.env.*
+!.env.example
+
+# ------------------------------------- Saídas e artefatos gerados em runtime
+saida/*
+!saida/.gitkeep
+modelos/*/__pycache__/
+*.tmp
+
+# ------------------------------------------ Dados locais do usuário
+# O estado salvo e os modelos importados são dados locais de quem usa o app
+# (não fazem parte do código-fonte do repositório).
+modelos/*/dados.json
+modelos/importado_*/
+variantes_backup_v1.json
+
+# Observação: código-fonte, modelos/, perfis/, logos/, fontes/ e templates
+# *.3mf são versionados e não devem ser ignorados.

@@ -1,0 +1,22 @@
+# Normalização de fim de linha (texto em LF por padrão)
+* text=auto eol=lf
+
+# Scripts do Windows mantêm CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binários (sem normalização de linha e sem diff textual)
+*.3mf binary
+*.stl binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.pdf binary

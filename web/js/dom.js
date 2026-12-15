@@ -1,0 +1,92 @@
+/* Acesso e criação de elementos de DOM. */
+
+export const $ = (id) => document.getElementById(id);
+
+export function criar(tag, classe, texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto !== undefined && texto !== null) el.textContent = String(texto);
+  return el;
+}
+
+export function limpar(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+
+export const els = {
+  galeria: $('galeria'),
+  contagemModelos: $('contagem-modelos'),
+  btnImportarModelo: $('btn-importar-modelo'),
+  btnImportarModeloTexto: $('btn-importar-modelo-texto'),
+  inputImportarModelo: $('input-importar-modelo'),
+  importarStatus: $('importar-status'),
+  estadoCarregando: $('estado-carregando'),
+  estadoErro: $('estado-erro'),
+  estadoErroTexto: $('estado-erro-texto'),
+  btnTentarCarregar: $('btn-tentar-carregar'),
+  estadoVazio: $('estado-vazio'),
+  conteudoModelo: $('conteudo-modelo'),
+  modeloIcone: $('modelo-icone'),
+  modeloNome: $('modelo-nome'),
+  modeloDescricao: $('modelo-descricao'),
+  estadoSalvamento: $('estado-salvamento'),
+  estadoSalvamentoTexto: $('estado-salvamento-texto'),
+  btnExcluirModelo: $('btn-excluir-modelo'),
+  btnExcluirModeloTexto: $('btn-excluir-modelo-texto'),
+  avisoErroModelo: $('aviso-erro-modelo'),
+  btnNovoItem: $('btn-novo-item'),
+  listaItens: $('lista-itens'),
+  itensVazio: $('itens-vazio'),
+  dadosItemSub: $('dados-item-sub'),
+  formItem: $('form-item'),
+  formItemVazio: $('form-item-vazio'),
+  secaoParametros: $('secao-parametros'),
+  contagemParametros: $('contagem-parametros'),
+  formParametros: $('form-parametros'),
+  parametrosVazio: $('parametros-vazio'),
+  abas: Array.from(document.querySelectorAll('.aba')),
+  btnAtualizarPreview: $('btn-atualizar-preview'),
+  previewCaixa: $('preview-caixa'),
+  previewCena: $('preview-cena'),
+  painelFrente: $('painel-frente'),
+  painelVerso: $('painel-verso'),
+  painel3d: $('painel-3d'),
+  imgFrente: $('img-frente'),
+  imgVerso: $('img-verso'),
+  avisoSemVerso: $('aviso-sem-verso'),
+  visor3d: $('visor3d'),
+  visor3dMsg: $('visor3d-msg'),
+  visor3dDica: $('visor3d-dica'),
+  visor3dBarba: $('visor3d-barra'),
+  visor3dBarbaTexto: $('visor3d-barra-texto'),
+  visor3dDestinos: $('visor3d-destinos'),
+  visor3dModos: $('visor3d-modos'),
+  dicaFaceForm: $('dica-face-form'),
+  previewVazio: $('preview-vazio'),
+  previewVazioTitulo: $('preview-vazio-titulo'),
+  previewVazioTexto: $('preview-vazio-texto'),
+  previewErro: $('preview-erro'),
+  previewErroTexto: $('preview-erro-texto'),
+  previewCarregando: $('preview-carregando'),
+  previewDetalhes: $('preview-detalhes'),
+  blocoInfo: $('bloco-info'),
+  listaInfo: $('lista-info'),
+  blocoAvisos: $('bloco-avisos'),
+  listaAvisos: $('lista-avisos'),
+  arquivoSugerido: $('arquivo-sugerido'),
+  arquivoSugeridoValor: $('arquivo-sugerido-valor'),
+  seletorMaterial: $('seletor-material'),
+  seletorQualidade: $('seletor-qualidade'),
+  perfilDescricao: $('perfil-descricao'),
+  perfilAviso: $('perfil-aviso'),
+  btnGerarEste: $('btn-gerar-este'),
+  btnGerarTodos: $('btn-gerar-todos'),
+  resultadosGeracao: $('resultados-geracao'),
+  listaLogos: $('lista-logos'),
+  dialogo: $('dialogo-confirmar'),
+  dialogoTitulo: $('dialogo-titulo'),
+  dialogoMensagem: $('dialogo-mensagem'),
+  dialogoCancelar: $('dialogo-cancelar'),
+  dialogoConfirmarBtn: $('dialogo-confirmar-btn'),
+  toasts: $('toasts'),
+};

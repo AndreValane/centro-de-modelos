@@ -1,0 +1,34 @@
+# Configuração de ferramentas de desenvolvimento (pytest e ruff).
+# O projeto é uma aplicação local e não é empacotado/distribuído como biblioteca.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "web/vendor",
+    "modelos/importado_*",
+    "saida",
+    "__pycache__",
+    "build",
+    "dist",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+# Linhas longas existentes (textos, tabelas, mensagens) não são tratadas como erro.
+ignore = ["E501"]
+
+# Exceções pontuais para código legado que não pode ser alterado nesta etapa.
+# Remova cada entrada quando o arquivo correspondente for limpo.
+[tool.ruff.lint.per-file-ignores]
+"modelos/chaveiro_qr/gerador.py" = ["E702", "F841"]
+"nucleo/imagem.py" = ["F401"]
+"nucleo/relevo.py" = ["E741"]

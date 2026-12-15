@@ -1,0 +1,119 @@
+{
+  "versao": 1,
+  "descricao": "Regras declarativas aplicadas depois de base, material e qualidade. Todas as condicoes de 'quando' precisam bater (AND). Booleanos ausentes no contexto valem false. Operadores suportados em condicoes: eq, ne, gt, gte, lt, lte, in, not_in, entre, existe. As ultimas regras que casarem sobrescrevem as anteriores.",
+  "regras": [
+    {
+      "id": "chaveiro_placa_solida_sem_suporte",
+      "descricao": "Chaveiro QR e placa plana fina: preenchimento solido (100%) e sem suporte.",
+      "quando": {
+        "tipo_peca": "chaveiro"
+      },
+      "ajustes": {
+        "sparse_infill_density": "100%",
+        "enable_support": "0",
+        "brim_type": "auto_brim"
+      }
+    },
+    {
+      "id": "multicor_torre_purga_ligada",
+      "descricao": "Pecas que usam o 2o filamento (QR, nome ou logo em relevo/inlay): liga a torre de purga com geometria segura.",
+      "quando": {
+        "multicor": true
+      },
+      "ajustes": {
+        "enable_prime_tower": "1",
+        "purge_in_prime_tower": "1",
+        "prime_tower_width": "40",
+        "prime_tower_brim_width": "5"
+      }
+    },
+    {
+      "id": "monocor_torre_purga_desligada",
+      "descricao": "Sem uso do 2o filamento (inclui vazado, que e rebaixo no proprio filamento 1): desliga a torre de purga. O 2o filamento continua configurado no projeto, mas nao e consumido.",
+      "quando": {
+        "multicor": false
+      },
+      "ajustes": {
+        "enable_prime_tower": "0"
+      }
+    },
+    {
+      "id": "importado_overhang_suporte_ligado",
+      "descricao": "Modelo importado com overhang significativo (faces voltadas para baixo acima da mesa): ativa suportes normais com parametros seguros.",
+      "quando": {
+        "tipo_peca": "importado",
+        "overhang": true
+      },
+      "ajustes": {
+        "enable_support": "1",
+        "support_type": "normal(auto)",
+        "support_style": "default",
+        "support_threshold_angle": "35",
+        "support_on_build_plate_only": "0",
+        "support_base_pattern": "rectilinear",
+        "support_interface_top_layers": "2",
+        "support_interface_bottom_layers": "2",
+        "support_top_z_distance": "0.2",
+        "support_bottom_z_distance": "0.2",
+        "support_object_xy_distance": "0.35",
+        "support_remove_small_overhang": "1",
+        "independent_support_layer_height": "1"
+      }
+    },
+    {
+      "id": "sem_overhang_suporte_desligado",
+      "descricao": "Sem overhang significativo (ou contexto vazio): suportes desligados.",
+      "quando": {
+        "overhang": false
+      },
+      "ajustes": {
+        "enable_support": "0"
+      }
+    },
+    {
+      "id": "peca_alta_brim",
+      "descricao": "Peca com mais de 80 mm de altura: brim automatico mais largo para melhor adesao.",
+      "quando": {
+        "z": {
+          "gt": 80
+        }
+      },
+      "ajustes": {
+        "brim_type": "auto_brim",
+        "brim_width": "8"
+      }
+    },
+    {
+      "id": "peca_alta_estreita_brim",
+      "descricao": "Peca esguia (altura > 3x a menor dimensao X/Y) com mais de 30 mm: brim automatico mais largo.",
+      "quando": {
+        "z": {
+          "gt": 30
+        },
+        "esbeltez": {
+          "gt": 3
+        }
+      },
+      "ajustes": {
+        "brim_type": "auto_brim",
+        "brim_width": "8"
+      }
+    },
+    {
+      "id": "peca_contato_mesa_pequeno_brim",
+      "descricao": "Peca com contato na mesa inferior a 12% da area total e mais de 10 mm de altura: brim automatico mais largo.",
+      "quando": {
+        "contato_mesa_ratio": {
+          "lt": 0.12
+        },
+        "z": {
+          "gt": 10
+        }
+      },
+      "ajustes": {
+        "brim_type": "auto_brim",
+        "brim_width": "8"
+      }
+    }
+  ]
+}

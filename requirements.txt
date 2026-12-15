@@ -1,0 +1,12 @@
+# Dependências diretas de runtime do Centro de Modelos (versões fixadas).
+# Compatível com Python 3.12+ (CI testa 3.12 e 3.13).
+numpy==2.5.5
+pillow==13.0.0
+matplotlib==3.11.2
+qrcode==8.2
+svg.path==7.1
+trimesh==5.2.5
+manifold3d==4.0.0
+fast-simplification==0.2.0
+lxml==6.2.1
+networkx==3.7

@@ -1,0 +1,302 @@
+{
+  "id": "chaveiro_qr",
+  "nome": "Chaveiro QR",
+  "descricao": "Chaveiro com QR Code na frente e logo + nome na face de baixo. Corpo quadrado de 40 x 40 mm com aba chanfrada e furo.",
+  "icone": "🔑",
+  "protegido": true,
+  "schema_modelo": 1,
+  "motor": "placa",
+  "layout": "fixo",
+  "tipo_peca": "chaveiro",
+  "prefixo_arquivo": "chaveiro",
+  "parametros_padrao": {
+    "largura": 40,
+    "altura": 57,
+    "espessura": 4,
+    "raio_canto": 4,
+    "corte_x": 10,
+    "corte_y": 17,
+    "raio_chanfro": 4,
+    "furo_diam": 5,
+    "furo_x": 6,
+    "furo_y": 6,
+    "qr_mm": 33,
+    "qr_y": "auto",
+    "logo_mm": 16,
+    "logo_y": 24,
+    "nome_mm": 7,
+    "nome_y": 42,
+    "nome_largura_max": 32,
+    "nome_espacamento": 1.05,
+    "fonte": "",
+    "espelhar_base": true,
+    "resolucao_px_por_mm": 8,
+    "vazado_profundidade_mm": 0.8
+  },
+  "campos": [
+    {
+      "id": "nome",
+      "rotulo": "Nome",
+      "tipo": "texto",
+      "grupo": "Peça",
+      "multilinha": true,
+      "obrigatorio": false,
+      "placeholder": "Ex.: Ricardo Maroquio",
+      "ajuda": "Quebra linha automaticamente. Use \\n para forçar uma quebra.",
+      "padrao": ""
+    },
+    {
+      "id": "qr",
+      "rotulo": "Link do QR Code",
+      "tipo": "texto",
+      "grupo": "Peça",
+      "obrigatorio": true,
+      "placeholder": "https://...",
+      "padrao": ""
+    },
+    {
+      "id": "logo",
+      "rotulo": "Logo",
+      "tipo": "logo",
+      "grupo": "Peça",
+      "obrigatorio": false,
+      "ajuda": "SVG ou PNG. Deixe vazio para gerar sem logo.",
+      "padrao": ""
+    },
+    {
+      "id": "arquivo",
+      "rotulo": "Nome do arquivo (opcional)",
+      "tipo": "texto",
+      "grupo": "Peça",
+      "obrigatorio": false,
+      "placeholder": "Automático",
+      "padrao": ""
+    },
+    {
+      "id": "acabamento_nome",
+      "rotulo": "Acabamento do nome",
+      "tipo": "select",
+      "grupo": "Acabamento",
+      "opcoes": [
+        {
+          "valor": "filamento",
+          "rotulo": "Preenchido com outro filamento (colorido)"
+        },
+        {
+          "valor": "vazado",
+          "rotulo": "Vazado (rebaixo raso)"
+        }
+      ],
+      "default": "filamento",
+      "padrao": "filamento",
+      "ajuda": "Vazado faz um rebaixo raso na face de baixo (não é furo passante): o nome fica no próprio filamento da placa, com profundidade definida em 'Profundidade do vazado (mm)'. Filamento preenche o nome com outro filamento."
+    },
+    {
+      "id": "acabamento_logo",
+      "rotulo": "Acabamento da logo",
+      "tipo": "select",
+      "grupo": "Acabamento",
+      "opcoes": [
+        {
+          "valor": "filamento",
+          "rotulo": "Preenchido com outro filamento (colorido)"
+        },
+        {
+          "valor": "vazado",
+          "rotulo": "Vazado (rebaixo raso)"
+        }
+      ],
+      "default": "filamento",
+      "padrao": "filamento",
+      "ajuda": "Vazado faz um rebaixo raso na face de baixo (não é furo passante): a logo fica no próprio filamento da placa, com profundidade definida em 'Profundidade do vazado (mm)'. Filamento preenche a logo com outro filamento."
+    }
+  ],
+  "parametros": [
+    {
+      "id": "largura",
+      "rotulo": "Largura (mm)",
+      "tipo": "numero",
+      "min": 20,
+      "max": 200,
+      "passo": 0.5
+    },
+    {
+      "id": "altura",
+      "rotulo": "Altura (mm)",
+      "tipo": "numero",
+      "min": 20,
+      "max": 250,
+      "passo": 0.5
+    },
+    {
+      "id": "espessura",
+      "rotulo": "Espessura (mm)",
+      "tipo": "numero",
+      "min": 1,
+      "max": 20,
+      "passo": 0.5
+    },
+    {
+      "id": "raio_canto",
+      "rotulo": "Raio dos cantos (mm)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 20,
+      "passo": 0.5
+    },
+    {
+      "id": "corte_x",
+      "rotulo": "Chanfro: início no topo (mm)",
+      "tipo": "numero",
+      "min": 1,
+      "max": 200,
+      "passo": 0.5
+    },
+    {
+      "id": "corte_y",
+      "rotulo": "Chanfro: fim na lateral (mm)",
+      "tipo": "numero",
+      "min": 1,
+      "max": 250,
+      "passo": 0.5
+    },
+    {
+      "id": "raio_chanfro",
+      "rotulo": "Raio dos encontros do chanfro (mm)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 20,
+      "passo": 0.5
+    },
+    {
+      "id": "furo_diam",
+      "rotulo": "Diâmetro do furo (mm)",
+      "tipo": "numero",
+      "min": 1,
+      "max": 20,
+      "passo": 0.5
+    },
+    {
+      "id": "furo_x",
+      "rotulo": "Furo: X (mm)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 200,
+      "passo": 0.5
+    },
+    {
+      "id": "furo_y",
+      "rotulo": "Furo: Y (mm)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 250,
+      "passo": 0.5
+    },
+    {
+      "id": "qr_mm",
+      "rotulo": "Tamanho alvo do QR (mm)",
+      "tipo": "numero",
+      "min": 5,
+      "max": 200,
+      "passo": 0.5
+    },
+    {
+      "id": "qr_y",
+      "rotulo": "Centro do QR em Y (mm ou auto)",
+      "tipo": "texto",
+      "placeholder": "auto",
+      "ajuda": "\"auto\" centraliza na parte quadrada."
+    },
+    {
+      "id": "logo_mm",
+      "rotulo": "Tamanho da logo (mm)",
+      "tipo": "numero",
+      "min": 2,
+      "max": 100,
+      "passo": 0.5
+    },
+    {
+      "id": "logo_y",
+      "rotulo": "Centro da logo em Y (mm)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 250,
+      "passo": 0.5
+    },
+    {
+      "id": "nome_mm",
+      "rotulo": "Tamanho do texto (mm)",
+      "tipo": "numero",
+      "min": 1,
+      "max": 30,
+      "passo": 0.5,
+      "ajuda": "Altura da fonte usada para desenhar o nome."
+    },
+    {
+      "id": "nome_y",
+      "rotulo": "Centro do nome em Y (mm)",
+      "tipo": "numero",
+      "min": 0,
+      "max": 250,
+      "passo": 0.5
+    },
+    {
+      "id": "nome_largura_max",
+      "rotulo": "Largura máxima da linha do nome (mm)",
+      "tipo": "numero",
+      "min": 5,
+      "max": 200,
+      "passo": 0.5
+    },
+    {
+      "id": "nome_espacamento",
+      "rotulo": "Espaçamento entre linhas (x fonte)",
+      "tipo": "numero",
+      "min": 0.8,
+      "max": 2,
+      "passo": 0.05
+    },
+    {
+      "id": "fonte",
+      "rotulo": "Fonte do texto",
+      "tipo": "fonte",
+      "ajuda": "Fonte usada para desenhar o nome.",
+      "padrao": ""
+    },
+    {
+      "id": "espelhar_base",
+      "rotulo": "Espelhar logo/nome na face de baixo",
+      "tipo": "checkbox"
+    },
+    {
+      "id": "vazado_profundidade_mm",
+      "rotulo": "Profundidade do vazado (mm)",
+      "tipo": "numero",
+      "min": 0.2,
+      "max": 5,
+      "passo": 0.1,
+      "default": 0.8,
+      "padrao": 0.8,
+      "ajuda": "Profundidade do rebaixo para nome/logo com acabamento vazado. É limitada automaticamente pela espessura da placa para sobrar parede (mínimo 0,4 mm)."
+    },
+    {
+      "id": "resolucao_px_por_mm",
+      "rotulo": "Resolução da malha",
+      "tipo": "select",
+      "opcoes": [
+        {
+          "valor": 6,
+          "rotulo": "6 px/mm — arquivo menor"
+        },
+        {
+          "valor": 8,
+          "rotulo": "8 px/mm — padrão (0,125 mm)"
+        },
+        {
+          "valor": 10,
+          "rotulo": "10 px/mm — mais detalhe (arquivo maior)"
+        }
+      ]
+    }
+  ]
+}
