@@ -1,12 +1,12 @@
-import { ABAS, CHAVE_ABA, CHAVE_PERFIL_IMPRESSAO } from './config.js';
+import { CHAVE_PERFIL_IMPRESSAO } from './config.js';
 import { apiBeaconEstado } from './api.js';
 import { lerStorage, modeloAtual, snapshotEstado, state, uiDe } from './estado.js';
 import { els } from './dom.js';
-import { carregarModelos, excluirModelo } from './componentes/galeria.js';
+import { carregarModelos, excluirModelo, inicializarEventosGaleria } from './componentes/galeria.js';
 import { importarModeloArquivo } from './componentes/importacao.js';
 import { novoItem, renderizarCamposFonteAtuais } from './componentes/itens.js';
 import { salvarEstado } from './componentes/persistencia.js';
-import { atualizarAbasUI, atualizarPreview, mudarAba } from './componentes/preview.js';
+import { inicializarEventosPreview } from './componentes/preview.js';
 import {
   carregarThree,
   iniciarLoopVisor,
@@ -18,6 +18,8 @@ import { gerar } from './componentes/geracao.js';
 import { carregarPerfis, inicializarEventosPerfis, renderizarSeletorPerfis } from './componentes/perfis.js';
 import { mostrarToast } from './componentes/avisos.js';
 import { carregarFontes } from './componentes/fontes.js';
+import { carregarMiniaturas, gerarMiniaturasFaltantes } from './componentes/miniaturas.js';
+import { inicializarTema } from './tema.js';
 
 /* --------------------------------------------------------------------------
    Eventos e inicialização
@@ -37,11 +39,13 @@ function aoAntesDeSair() {
 }
 
 function inicializar() {
+  inicializarTema();
   inicializarVisor3D();
+  carregarMiniaturas();
 
-  const abaSalva = lerStorage(CHAVE_ABA);
-  if (ABAS.includes(abaSalva)) state.aba = abaSalva;
-  atualizarAbasUI();
+  // Expansão do 3D, atalhos de câmera e drawer da galeria.
+  inicializarEventosPreview();
+  inicializarEventosGaleria();
 
   // Perfis de impressão: fallback limpo já fica disponível enquanto /api/perfis carrega.
   state.perfilPreferido = lerStorage(CHAVE_PERFIL_IMPRESSAO);
@@ -74,11 +78,6 @@ function inicializar() {
     });
   }
 
-  els.btnAtualizarPreview.addEventListener('click', () => {
-    const modelo = modeloAtual();
-    if (modelo) atualizarPreview(modelo);
-  });
-
   els.btnGerarEste.addEventListener('click', () => {
     const modelo = modeloAtual();
     if (!modelo) return;
@@ -102,40 +101,25 @@ function inicializar() {
     if (ui.erroSalvar) salvarEstado(modelo);
   });
 
-  els.abas.forEach((botao, indice) => {
-    botao.addEventListener('click', () => mudarAba(botao.dataset.aba));
-    botao.addEventListener('keydown', (ev) => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
-      ev.preventDefault();
-      let novo = indice;
-      if (ev.key === 'ArrowLeft') novo = (indice - 1 + els.abas.length) % els.abas.length;
-      else if (ev.key === 'ArrowRight') novo = (indice + 1) % els.abas.length;
-      else if (ev.key === 'Home') novo = 0;
-      else if (ev.key === 'End') novo = els.abas.length - 1;
-      const alvo = els.abas[novo];
-      alvo.focus();
-      mudarAba(alvo.dataset.aba);
-    });
-  });
-
   window.addEventListener('beforeunload', aoAntesDeSair);
 
-  // Pré-carrega o Three.js em segundo plano para acelerar a primeira abertura da aba 3D.
-  // Se falhar, a interface 2D continua funcionando normalmente.
+  // Pré-carrega o Three.js em segundo plano para acelerar a primeira renderização do 3D.
   carregarThree().then((ok) => {
     if (!ok) return;
     const modelo = modeloAtual();
-    if (modelo && state.aba === '3d') {
-      const ui = uiDe(modelo);
-      if (modelo.estado.itens.length && ui.preview && ui.preview.dados) {
-        renderizar3DSeNecessario();
-        redimensionarVisor();
-        iniciarLoopVisor();
-      }
+    if (!modelo) return;
+    const ui = uiDe(modelo);
+    if (modelo.estado.itens.length && ui.preview && ui.preview.dados) {
+      renderizar3DSeNecessario();
+      redimensionarVisor();
+      iniciarLoopVisor();
     }
   });
 
-  carregarModelos();
+  carregarModelos().then(() => {
+    // Gera em segundo plano as "fotos" 3D dos modelos que ainda não têm miniatura salva.
+    gerarMiniaturasFaltantes();
+  });
   carregarPerfis();
   // Fontes: carrega junto com perfis; ao terminar, atualiza campos `tipo: "fonte"` já renderizados.
   carregarFontes().then(() => renderizarCamposFonteAtuais());

@@ -1,7 +1,7 @@
 import { PERFIL_LIMPO_ID } from '../config.js';
 import { apiPost, apiPostBlob } from '../api.js';
 import { eModeloAtual, modeloAtual, snapshotEstado, uiDe } from '../estado.js';
-import { criar, els, limpar } from '../dom.js';
+import { criar, criarIcone, els, limpar } from '../dom.js';
 import { dispararDownload, formatarDecimal, formatarInteiro, mensagemErro, urlSegura } from '../util.js';
 import { resumoItem } from '../modelo.js';
 import { mostrarToast } from './avisos.js';
@@ -252,7 +252,8 @@ export function renderizarResultados() {
 
     const arquivo = item.arquivo ? String(item.arquivo) : 'arquivo.3mf';
     const fallbackUrl = '/saida/' + encodeURIComponent(arquivo);
-    const link = criar('a', 'botao botao-primario botao-pequeno botao-download', `⬇ Baixar ${arquivo}`);
+    const link = criar('a', 'botao botao-primario botao-pequeno botao-download');
+    link.append(criarIcone('baixar'), criar('span', '', `Baixar ${arquivo}`));
     link.href = urlSegura(item.url, fallbackUrl);
     link.setAttribute('download', arquivo);
     link.title = 'Baixar o arquivo .3mf gerado';

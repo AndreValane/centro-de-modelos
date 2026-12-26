@@ -14,20 +14,25 @@ USO PELA INTERFACE (RECOMENDADO)
     ou vazado — um rebaixo raso; veja FONTE DO TEXTO e ACABAMENTO VAZADO).
  4. Opcional: para adicionar uma peça pronta (STL ou 3MF), clique em
     "Importar STL / 3MF" na barra lateral da galeria (veja a seção
-    IMPORTAR STL / 3MF abaixo). Em modelos importados, marque "Incluir
-    nome", "Incluir logo" e/ou "Incluir QR Code" e escolha a face de cada
-    um nos seletores dos grupos ou pelo modo "Selecionar face" na aba 3D
-    (veja PERSONALIZAR MODELO IMPORTADO e SELECIONAR A FACE NO 3D).
- 5. Veja a pré-visualização (Frente, Verso e 3D girando com o mouse).
- 6. Na área "Gerar arquivos .3mf", escolha o Material (ABS, PETG ou PLA)
-    e a Qualidade (Rápido, Normal ou Qualidade). O padrão é ABS — Normal
-    (abs_normal). O .3mf já sai com as configurações da Creality K2 Pro
-    aplicadas automaticamente ao tipo de peça e posicionado no centro da
-    mesa, pronto para abrir no Creality Print 07.03.03.6461. NÃO há saída
-    de G-code: o fatiamento é feito no Creality Print. Clique em "Gerar
-    este (.3mf)" ou "Gerar todos (.3mf)" e baixe o arquivo (ele também
-    fica salvo em saida/). Depois de gerar, use "Baixar todos (.zip)"
-    para baixar todos os .3mf do resultado em um único ZIP.
+    IMPORTAR STL / 3MF). Em modelos importados, marque "Incluir nome",
+    "Incluir logo" e/ou "Incluir QR Code" e escolha a face de cada um nos
+    seletores dos grupos ou pelo modo "Selecionar face" no visualizador
+    3D (veja PERSONALIZAR MODELO IMPORTADO e SELECIONAR A FACE NO 3D).
+ 5. Veja a pré-visualização somente em 3D (gire com o mouse e role para
+    ampliar). O botão "Expandir" (ou a tecla F) abre o 3D quase em tela
+    cheia; Esc recolhe. Ao editar campos do mesmo item, a câmera mantém o
+    ângulo e o zoom; ela volta à vista padrão ao trocar de item ou de
+    modelo, pelo botão de reset (ícone de câmera) ou pela tecla R. Os
+    botões +/− e o de reset ficam sobre o visor. O botão de sol/lua no
+    cabeçalho alterna tema claro/escuro; em celular/tablet a galeria abre
+    pelo botão de menu (drawer) e os cartões mostram "fotos" 3D geradas
+    no próprio navegador. A tela mostra somente o 3D (o servidor ainda
+    gera internamente os renders 2D de frente/verso, não exibidos).
+ 6. Na área "Gerar arquivos .3mf", escolha o Material e a Qualidade (veja
+    PERFIS DE IMPRESSÃO). Clique em "Gerar este (.3mf)" ou "Gerar todos
+    (.3mf)" e baixe o arquivo (ele também fica salvo em saida/). Depois
+    de gerar, use "Baixar todos (.zip)" para baixar todos os .3mf do
+    resultado em um único ZIP.
  7. Para remover um modelo da galeria, selecione-o e clique em
     "Excluir modelo" no cabeçalho (pede confirmação e apaga a pasta
     modelos\<id>). O modelo base Chaveiro QR não pode ser excluído
@@ -38,13 +43,12 @@ USO PELO TERMINAL (SCRIPT ORIGINAL)
  1. Logos em "logos" (SVG ou PNG com fundo transparente).
  2. Preencha os itens/parâmetros pela interface ou crie/edite o estado em
     modelos\chaveiro_qr\dados.json (formato {"parametros": {...},
-    "itens": [...]}; o backup do formato antigo variantes.json está em
-    variantes_backup_v1.json). Esse dados.json é um dado local do usuário e
-    não é versionado no Git; se ele não existir, o chaveiro usa os
-    parametros_padrao do manifesto modelo.json (mas ainda sem itens salvos).
-    Ao carregar um dados.json antigo, os defaults novos do manifesto (como
-    vazado_profundidade_mm = 0,8) são mesclados em memória sem sobrescrever
-    os valores já salvos.
+    "itens": [...]}). Esse dados.json é um dado local do usuário e não é
+    versionado no Git; se ele não existir, o chaveiro usa os
+    parametros_padrao do manifesto modelo.json (mas ainda sem itens
+    salvos). Ao carregar um dados.json antigo, os defaults do manifesto
+    (como vazado_profundidade_mm = 0,8) são mesclados em memória sem
+    sobrescrever os valores já salvos.
  3. python gerar_chaveiro.py [--perfil MATERIAL_QUALIDADE|limpo]
     O padrão é --perfil abs_normal (ABS — Normal), que gera o .3mf com o
     perfil da K2 Pro já ajustado ao tipo de peça. Exemplos:
@@ -72,13 +76,11 @@ NOVOS MODELOS
 IMPORTAR STL / 3MF
  O botão "Importar STL / 3MF", na barra lateral da galeria, abre o
  seletor de arquivos e aceita arquivos .stl e .3mf de até 50 MB no
- navegador (o servidor aceita até 60 MB; o corpo JSON da requisição
- pode chegar a 90 MB).
+ navegador.
  Ao escolher o arquivo, a interface pergunta o nome do modelo (opcional;
  o padrão é o nome do arquivo sem extensão). Em seguida o arquivo é
- enviado para POST /api/importar como dataURL/base64, é validado e
- normalizado, e um novo modelo aparece na galeria já selecionado, com
- o ícone 📦.
+ enviado ao servidor local, validado e normalizado, e um novo modelo
+ aparece na galeria já selecionado, com o ícone 📦.
  O que a importação faz:
   - lê a malha com trimesh (um 3MF com várias cenas/objetos é
     combinado em uma única malha, aplicando as transformações);
@@ -93,26 +95,23 @@ IMPORTAR STL / 3MF
     mantendo a orientação original;
   - cria a pasta modelos\importado_<slug>\ (com sufixo _2, _3... se já
     existir) contendo base.stl (malha normalizada), modelo.json,
-    dados.json e gerador.py. O manifesto nasce no schema 6
-    (schema_importado: 6).
+    dados.json e gerador.py. O manifesto nasce no schema 6.
  Na galeria, o modelo importado tem as seções de campos "Peça" (nome e
  nome do arquivo), "Nome" (Face do nome + dados do nome, tamanho do texto
  e acabamento), "Logo" (Face da logo + dados da logo e acabamento) e
  "QR Code" (Face do QR Code + dados do QR), além das configurações
  globais "Escala (%)" (10 a 500, padrão 100), "Altura do relevo (mm)"
  (padrão 0,6), "Profundidade do vazado (mm)" (padrão 0,8; veja
- ACABAMENTO VAZADO), "Fonte do texto" (seletor alimentado por /api/fontes;
+ ACABAMENTO VAZADO), "Fonte do texto" (seletor com as fontes disponíveis;
  padrão automático) e "Resolução do relevo" (4, 6 ou 8 px/mm; padrão 6).
- A pré-visualização mostra a malha em 3D (com o modo "Selecionar face"
- para escolher faces) e renders isométricos em Frente e Verso; malhas
- grandes são simplificadas só no preview (cerca de 8000 triângulos da
- base + até 10000 do relevo) — o arquivo gerado usa sempre a malha
- completa e o perfil escolhido na área de geração (padrão ABS — Normal),
- avisando se a peça ultrapassar 350 mm. Sem personalização, tudo sai no
- filamento 1; com relevo saliente ou inlay, o padrão sai no filamento 2;
- com acabamento vazado, o nome/logo vira um rebaixo raso (sem pintura
- de filamento 2) — veja PERSONALIZAR MODELO IMPORTADO e ACABAMENTO
- VAZADO.
+ A pré-visualização mostra a malha somente em 3D (com o modo "Selecionar
+ face" para escolher faces); malhas grandes são simplificadas só no
+ preview — o arquivo gerado usa sempre a malha completa e o perfil
+ escolhido na área de geração (padrão ABS — Normal), avisando se a peça
+ ultrapassar 350 mm. Sem personalização, tudo sai no filamento 1; com
+ relevo saliente ou inlay, o padrão sai no filamento 2; com acabamento
+ vazado, o nome/logo vira um rebaixo raso (sem pintura de filamento 2) —
+ veja PERSONALIZAR MODELO IMPORTADO e ACABAMENTO VAZADO.
 
 PERSONALIZAR MODELO IMPORTADO
  Modelos importados (ícone 📦) aceitam nome, logo e QR Code — cada um
@@ -142,37 +141,39 @@ PERSONALIZAR MODELO IMPORTADO
  checkbox, os campos do grupo aparecem. O Chaveiro QR não usa esses
  checkboxes e não muda.
 
- FONTE DO TEXTO
+FONTE DO TEXTO
  O campo "Fonte do texto" (nos parâmetros do Chaveiro QR e dos modelos
- importados) mostra as fontes .ttf/.otf encontradas em duas origens: a
- pasta fontes\ do projeto (empacotadas e versionadas) e os diretórios de
- fontes do sistema operacional (Windows, Linux ou macOS). A lista vem de
- GET /api/fontes e é carregada junto com a interface. O valor vazio
- (automático) prefere uma fonte empacotada em fontes\, depois Arial Bold,
- DejaVu Sans Bold ou Liberation Sans Bold, ou a primeira disponível.
+ importados) lista as fontes .ttf/.otf encontradas em duas origens: a
+ pasta fontes\ do projeto — que por padrão contém apenas o README.md e
+ pode receber fontes .ttf/.otf — e os diretórios de fontes do sistema
+ operacional (Windows, Linux ou macOS). A lista é carregada junto com a
+ interface. O valor vazio (automático) prefere
+ uma fonte empacotada em fontes\, depois Arial Bold, DejaVu Sans Bold ou
+ Liberation Sans Bold, ou a primeira disponível.
  Para adicionar fontes ao projeto, copie os arquivos .ttf/.otf para
  fontes\ usando apenas licenças que permitam redistribuição; mantenha o
  arquivo de licença correspondente (veja fontes\README.md). As fontes
  aparecem no seletor automaticamente, sem reiniciar nem editar o
- modelo.json. Para diretórios extras, use a variável
- CENTRO_MODELOS_FONTES_DIRS (caminhos separados por ; no Windows ou :
- no Linux/macOS).
- Se um item salvo apontar para uma fonte que não está mais instalada, o
+ modelo.json. O aplicativo também lista as fontes instaladas no sistema;
+ não copie fontes proprietárias do sistema para fontes\. Para diretórios
+ extras, use CENTRO_MODELOS_FONTES_DIRS (caminhos separados por ; no
+ Windows ou : no Linux/macOS).
+ Se um item salvo apontar para uma fonte que não está mais disponível, o
  seletor mostra a opção provisória "Fonte atual (não instalada): ..."
  para não perder o valor; ao gerar, o servidor recusa caminhos fora das
- pastas permitidas e usa a fonte padrão com aviso. Se o endpoint
- /api/fontes falhar, o campo vira uma caixa de texto comum.
- Nos modelos importados e no Chaveiro QR, o campo de tamanho do nome
- aparece como "Tamanho do texto (mm)" (mesmos ids e limites de antes).
+ pastas permitidas e usa a fonte padrão com aviso. Se a lista de fontes
+ não carregar, o campo vira uma caixa de texto comum.
+ Nos modelos importados e no Chaveiro QR, o campo de tamanho do texto
+ aparece como "Tamanho do texto (mm)".
 
- ACABAMENTO VAZADO (REBAIXO RASO)
+ACABAMENTO VAZADO (REBAIXO RASO)
  Nome e logo podem ter dois acabamentos, escolhidos em "Acabamento do
  nome" e "Acabamento da logo":
   - "Preenchido com outro filamento (colorido)" (padrão): o nome/logo é
-    preenchido com o filamento 2, como antes;
+    preenchido com o filamento 2;
   - "Vazado (rebaixo raso)": o nome/logo vira um REBAIXO raso na face,
-    sem preenchimento e sem pintura de filamento 2. NÃO é mais um furo
-    passante e NÃO existe opção passante.
+    sem preenchimento e sem pintura de filamento 2. Não é um furo
+    passante; não existe opção passante.
  A profundidade do rebaixo é um parâmetro global do modelo, "Profundidade
  do vazado (mm)" (vazado_profundidade_mm): padrão 0,8 mm, mínimo 0,2 mm,
  passo 0,1. A profundidade efetiva é limitada automaticamente pela
@@ -185,12 +186,12 @@ PERSONALIZAR MODELO IMPORTADO
  FACE DE BAIXO (respeitando "Espelhar logo/nome na face de baixo"): a
  placa NÃO é furada, o QR na face de cima permanece intacto e o 3MF é
  gerado com a cavidade rebaixada (face inferior elevada, paredes
- internas do bolsão e malha fechada). A pré-visualização 2D (Frente e
- Verso) e a textura 3D da base mostram o rebaixo em cinza sutil; o
- info/diagnóstico indica "(vazado 0,8 mm — rebaixo)" e
- "Acabamento do nome/logo: vazado (rebaixo raso de ... mm; não atravessa
- a placa)". Avisos aparecem se o rebaixo ocupar mais de 60% da placa, se
- ultrapassar/encostar na borda ou no furo, ou se não ficar sobre a placa.
+ internas do bolsão e malha fechada). A textura 3D da base mostra o
+ rebaixo em cinza sutil; o info/diagnóstico indica
+ "(vazado 0,8 mm — rebaixo)" e "Acabamento do nome/logo: vazado (rebaixo
+ raso de ... mm; não atravessa a placa)". Avisos aparecem se o rebaixo
+ ocupar mais de 60% da placa, se ultrapassar/encostar na borda ou no
+ furo, ou se não ficar sobre a placa.
  Nos modelos importados, o nome/logo vazado é cortado por um prisma raso
  ao longo da normal da face: ele avança 0,5 mm para fora da face e
  apenas a profundidade efetiva para dentro da peça (não atravessa),
@@ -203,12 +204,12 @@ PERSONALIZAR MODELO IMPORTADO
  ganham vazado_profundidade_mm = 0,8 em memória (e o manifesto é migrado
  para o schema 6 ao abrir o app.py, sem reescrever dados.json).
 
- SELECIONAR A FACE NO 3D (MODO "SELECIONAR FACE")
- Na aba 3D de modelos com faces detectadas aparece a barra com os
- destinos Nome, Logo e QR (o destino ativo fica marcado e a escolha
- fica salva no navegador) e o botão de modo "Selecionar face".
- O modo padrão é GIRAR: clicar/soltar no modelo nunca altera a face por
- acidente. Para escolher uma face:
+SELECIONAR A FACE NO 3D (MODO "SELECIONAR FACE")
+ No visualizador 3D (única visualização) de modelos com faces detectadas
+ aparece a barra com os destinos Nome, Logo e QR (o destino ativo fica
+ marcado e a escolha fica salva no navegador) e o botão de modo
+ "Selecionar face". O modo padrão é GIRAR: clicar/soltar no modelo nunca
+ altera a face por acidente. Para escolher uma face:
   - Ative o botão "Selecionar face". Ele passa a mostrar "Selecionando
     face (Esc cancela)", o cursor vira crosshair e a dica contextual
     muda para "Clique em uma face para aplicar · arraste para girar ·
@@ -226,13 +227,12 @@ PERSONALIZAR MODELO IMPORTADO
   - Clicar numa região sem face detectada (ou fora do modelo) não
     altera nada ("Nenhuma face detectada neste ponto.") e MANTÉM o modo
     de seleção ativo para tentar de novo.
-  - Esc cancela o modo. O modo também é resetado ao trocar de aba, de
-    item, de modelo, de cena ou quando aparece um overlay/mensagem no
-    visor.
+  - Esc cancela o modo. O modo também é resetado ao trocar de item, de
+    modelo, de cena ou quando aparece um overlay/mensagem no visor.
   - As faces atuais de Nome, Logo e QR aparecem destacadas em
     translúcido no 3D: Nome em azul, Logo em violeta, QR em âmbar (o
     destino ativo fica mais forte). O destaque é limpo ao trocar de
-    modelo, de aba, de pré-visualização ou ao excluir o modelo.
+    modelo, de pré-visualização ou ao excluir o modelo.
   - O modelo base Chaveiro QR (vista tipo "placa") não tem essa barra e
     nunca seleciona faces por clique; a seleção 3D aparece só em modelos
     com vista "malha" e metadados de faces.
@@ -241,7 +241,7 @@ PERSONALIZAR MODELO IMPORTADO
  na mesma peça. Sem escolher manualmente, os três começam na Face 1
  (topo, quando existe).
 
- COMO O RELEVO É GERADO
+COMO O RELEVO É GERADO
  Cada elemento habilitado vira um prisma fechado colocado na face do seu
  seletor. Em faces normais (ex.: topo +Z), o relevo é saliente: embutido
  0,08 mm na superfície e saliente "Altura do relevo" acima dela, unido à
@@ -261,23 +261,19 @@ PERSONALIZAR MODELO IMPORTADO
  posicionamento X/Y seguem as mesmas regras; no preview 3D o corte é
  aplicado à base simplificada (se a operação falhar só no preview, é
  ignorado com aviso no console). O QR Code nunca usa vazado. No preview,
- o inlay aparece em tom escuro levemente deslocado (0,02 mm) para fora
- só para não competir com a superfície, e a aba Verso (render por baixo,
- azim 122°, elevação -32°) mostra o inlay na base.
+ o inlay aparece em tom escuro levemente deslocado para fora só para não
+ competir com a superfície; gire o modelo no visualizador 3D para ver a
+ base e o lado oposto.
  A geração não simplifica a malha e pode demorar alguns segundos em
  modelos grandes; inlays e vazados acrescentam diferenças booleanas e a
  concatenação dos prismas.
- O preview 3D mostra a base simplificada (até 8000 triângulos) e o
- relevo/inlay (orçamento de 10000) em tom escuro; a aba Verso mostra o
- lado oposto/por baixo da peça.
 
- AVISOS E LIMITES
+AVISOS E LIMITES
  Avisos aparecem quando um elemento pode ultrapassar a face escolhida
  (o texto cita a face), quando texto/logo/link está vazio, quando a logo
  não é encontrada ou quando o vazado é limitado pela espessura. Falhas
  nas operações booleanas (união dos relevos salientes ou diferença dos
  inlays/vazados) viram erro com mensagem.
- O antigo aviso genérico de "corpos separados" foi removido.
  Limites: cada elemento usa uma única face por vez; o inlay só é usado
  automaticamente quando o relevo saliente ultrapassaria z < 0 (não há
  opção manual de rebaixar/gravar numa face qualquer nem de escolher a
@@ -292,22 +288,22 @@ PERSONALIZAR MODELO IMPORTADO
  funcionando: os três elementos usam essa face até você escolher outra
  nos novos seletores.
 
- EXCLUIR MODELO
+EXCLUIR MODELO
  Selecione o modelo na galeria e clique em "Excluir modelo" no cabeçalho
  do modelo (ao lado do selo de salvamento). A interface pede confirmação
  e avisa que a pasta e os arquivos serão removidos do computador. A
  exclusão remove a pasta do modelo inteira (base.stl, modelo.json,
  dados.json, gerador.py e assets daquele modelo), sem tocar em outros
- modelos, logos, saida/ ou no estado de modelos com caminho externo.
+ modelos, logos ou arquivos em saida/. O estado de cada modelo fica
+ sempre dentro da pasta dele.
  Modelos importados podem ser excluídos; depois da exclusão a galeria é
  recarregada.
  O modelo base Chaveiro QR (chaveiro_qr) é protegido: o botão fica
- desabilitado e a API responde HTTP 400 com "O modelo base Chaveiro QR
- não pode ser excluído.". Qualquer modelo cujo modelo.json tenha
- "protegido": true também é bloqueado (HTTP 400 "Este modelo é protegido
- e não pode ser excluído.").
+ desabilitado e a exclusão é recusada com "O modelo base Chaveiro QR não
+ pode ser excluído.". Qualquer modelo cujo modelo.json tenha
+ "protegido": true também é bloqueado.
 
- FORMA DA PEÇA
+FORMA DA PEÇA
  40 x 57 mm, espessura 4 mm.
  A peça é formada por duas regiões:
   - corpo quadrado: abaixo do chanfro, de (0, corte_y) a
@@ -320,8 +316,8 @@ PERSONALIZAR MODELO IMPORTADO
  FACE DE CIMA: QR centralizado automaticamente na parte quadrada
  (centro em x = largura/2, y = (corte_y + altura)/2 -> 20, 37 mm).
  O QR tem 32,6 mm (29 módulos de 1,125 mm; qr_mm=33 é arredondado para
- baixo em módulos inteiros de pixel) e fica com ~3,7 mm de margem
- igual nas laterais, acima e abaixo dentro do quadrado.
+ baixo em módulos inteiros de pixel) e fica com ~3,7 mm de margem igual
+ nas laterais, acima e abaixo dentro do quadrado.
  FACE DE BAIXO: valores padrão do manifesto: logo de 16 mm (centro a
  24 mm) e nome de 7 mm (centro a 42 mm), espelhados para ficarem
  legíveis ao virar a peça (os valores salvos em dados.json podem ser
@@ -333,7 +329,7 @@ PERSONALIZAR MODELO IMPORTADO
  forçar a quebra manualmente com "Ricardo\nMaroquio" (pela interface ou
  no item em modelos\chaveiro_qr\dados.json).
 
- CAMPOS PRINCIPAIS
+CAMPOS PRINCIPAIS
  largura/altura/espessura ... dimensões
  raio_canto ................ arredondamento dos cantos
  corte_x / corte_y ......... posição do chanfro (define a parte quadrada)
@@ -350,8 +346,7 @@ PERSONALIZAR MODELO IMPORTADO
                              quebra automaticamente nos espaços
  nome_espacamento .......... espaçamento entre linhas (1.05 = 1,05x fonte)
  fonte ..................... "Fonte do texto"; vazio = automática
-                             (fontes\ empacotadas ou fontes do sistema,
-                             via GET /api/fontes)
+                             (fontes\ ou fontes do sistema)
  acabamento_nome ........... campo do item: "filamento" (padrão,
                              preenchido com outro filamento) ou "vazado"
                              (rebaixo raso na face de baixo)
@@ -366,207 +361,90 @@ PERSONALIZAR MODELO IMPORTADO
                              chaveiro_Nome.3mf, chaveiro_Nome_2.3mf, ...
  espelhar_base ............. true = nome/logo (e vazados) espelhados
  resolucao_px_por_mm ....... 8 = padrão do manifesto (0,125 mm por pixel)
-                             10 = 0,10 mm por pixel (mais detalhe; o
-                             valor salvo localmente pode estar em 10)
-                             6 = 0,167 mm (arquivo ~40% menor,
-                             se o fatiamento ficar lento)
+                             10 = 0,10 mm por pixel (mais detalhe)
+                             6 = 0,167 mm (arquivo menor, se o
+                             fatiamento ficar lento)
 
- LOGOS
+LOGOS
   - SVG: suporta path, rect, circle, ellipse, polygon, polyline, grupos
-    com fill herdado e transform (translate/scale/rotate/matrix/skew).
-    clip-path/máscaras não são aplicados.
+    com fill herdado, transform (translate/scale/rotate/matrix/skew) e
+    <use href="#id"> local a um id (com limite de profundidade 12).
+    clip-path, máscaras, <symbol> e referências circulares, profundas ou
+    não locais não são aplicados.
   - PNG: fundo transparente usa a silhueta (qualquer cor opaca);
     PNG opaco usa os pixels escuros. Se o arquivo não existir, o
     chaveiro é gerado sem logo e o script avisa no início.
 
- QUALIDADE
+QUALIDADE
   - Contorno vetorial: os vértices da borda são projetados no contorno
     real (cantos e chanfro lisos, sem degraus).
   - Interior em malha de 0,125 mm (8 px/mm); QR alinhado ao grid
     (módulos perfeitos).
-  - Malha fechada (checado: 0 arestas abertas), inclusive com o rebaixo
-    do vazado (paredes internas do bolsão fechadas).
-  - Arquivo com ~462 mil triângulos / 3,7 MB: o fatiamento demora mais
-    que o normal. Se incomodar, use resolucao_px_por_mm = 6.
+  - Malha fechada (0 arestas abertas), inclusive com o rebaixo do vazado
+    (paredes internas do bolsão fechadas).
+  - Em resoluções maiores o arquivo fica maior e o fatiamento pode
+    demorar mais; se incomodar, use resolucao_px_por_mm = 6.
 
- ORIENTAÇÃO
+ORIENTAÇÃO
  QR na face de CIMA; logo+nome na de BAIXO. Imprima com o QR para cima.
 
- PERFIS DE IMPRESSÃO E EXPORTAÇÃO (AUTOMÁTICOS — K2 PRO)
- A pasta perfis\ tem:
-   perfis\k2pro\base.3mf .......... 3MF base da máquina Creality K2 Pro
-                                    0.4 mm (hardware/placa/código; sem
-                                    perfil de qualidade antigo)
-   perfis\materiais\abs.json ...... ABS
-   perfis\materiais\petg.json ..... PETG
-   perfis\materiais\pla.json ...... PLA
-   perfis\qualidades\rapido.json .. Rápido
-   perfis\qualidades\normal.json .. Normal
-   perfis\qualidades\qualidade.json Qualidade
-   perfis\regras.json ............. regras declarativas por peça
- Cada JSON de material/qualidade tem id, nome, ordem, descricao e
- ajustes (chaves de Metadata/project_settings.config).
- Para adicionar um material ou qualidade, crie um novo JSON em
- perfis\materiais\ ou perfis\qualidades\ com id igual ao nome do
- arquivo (sem extensão, [A-Za-z0-9_-]+), nome, descricao, ordem e
- ajustes. Não é preciso alterar código nem reiniciar o app.py: a
- descoberta é dinâmica e o cache de templates é invalidado quando o
- conteúdo dos JSONs/base muda.
+PERFIS DE IMPRESSÃO (AUTOMÁTICOS — CREALITY K2 PRO)
+ Na área "Gerar arquivos .3mf" escolha o Material (ABS, PETG ou PLA) e a
+ Qualidade (Rápido, Normal ou Qualidade). O padrão é ABS — Normal
+ (abs_normal); a escolha fica salva no navegador, a descrição do combo
+ aparece abaixo e os resultados mostram o perfil usado. O .3mf já sai
+ com as configurações da Creality K2 Pro aplicadas automaticamente ao
+ tipo de peça (multicor/monocor, suporte para overhang nos importados,
+ brim para peças altas, esguias ou com pouco contato na mesa) e
+ centralizado na mesa, pronto para abrir no Creality Print 07.03.03.6461.
+ Não há fatiamento nem G-code.
+ O perfil interno "limpo" gera um 3MF sem configurações de impressão; ele
+ não aparece na lista, mas continua aceito no CLI (--perfil limpo). No
+ CLI: python gerar_chaveiro.py --perfil MATERIAL_QUALIDADE (padrão
+ abs_normal; ex.: petg_rapido, pla_qualidade).
+ Os materiais e qualidades atuais, os valores, as regras e como adicionar
+ novos materiais/qualidades/regras estão em docs\ARQUITETURA.md (fonte
+ técnica única). O botão "Baixar todos (.zip)" compacta os .3mf gerados
+ do resultado atual em um único ZIP (chaveiros.zip).
 
- Materiais atuais (valores principais):
-  - ABS: bico 240 °C (1ª camada 245 °C), mesa 105 °C, câmara 50 °C
-    ligada, ventoinha máx. 50%, volumétrico 12, fluxo 1,0, flush 1,8.
-  - PETG: bico 235 °C (1ª camada 240 °C), mesa 80 °C, câmara desligada,
-    ventoinha máx. 70%, volumétrico 10, flush 1,0.
-  - PLA: bico 210 °C (1ª camada 215 °C), mesa 60 °C, câmara desligada,
-    ventoinha 100%, volumétrico 18, flush 0,8.
- Qualidades atuais:
-  - Rápido: camada 0,24 mm (1ª 0,30), 2 paredes, topo/base 4/3, infill
-    15%, acelerações/velocidades altas, sem ironing.
-  - Normal: camada 0,16 mm (1ª 0,22), 3 paredes, topo/base 5/4, infill
-    20%, velocidades médias.
-  - Qualidade: camada 0,10 mm (1ª 0,20), 4 paredes, topo/base 6/5,
-    infill 25%, velocidades lentas, ironing no topo, monotonic.
+ARQUIVOS E DADOS LOCAIS
+ app.py ............... inicia o servidor local em http://127.0.0.1:8765.
+ gerar_chaveiro.py .... CLI do chaveiro QR (padrão abs_normal).
+ modelos\ ............. plugins (chaveiro_qr, importado_<slug> e
+                        futuros modelos). O estado
+                        modelos\chaveiro_qr\dados.json (formato
+                        {"parametros": {...}, "itens": [...]}) e as
+                        pastas modelos\importado_* são dados locais do
+                        usuário, ignorados pelo Git. O chaveiro_qr tem
+                        parametros_padrao e funciona sem dados.json; o
+                        backup variantes_backup_v1.json (formato antigo
+                        com "variantes") é convertido automaticamente
+                        se dados.json faltar.
+ perfis\ .............. perfis automáticos (k2pro\base.3mf, materiais\,
+                        qualidades\ e regras.json).
+ logos\ ............... logos de exemplo e enviadas pela interface.
+ fontes\ .............. pasta para fontes .ttf/.otf redistribuíveis;
+                        hoje contém apenas README.md.
+ saida\ ............... os .3mf gerados (ignorados pelo Git, exceto
+                        saida\.gitkeep) e o cache de templates em
+                        saida\.cache_perfis\. O ZIP de "Baixar todos" é
+                        montado sob demanda para download e não é
+                        persistido em saida\.
+ Documentação: README.md (entrada), AGENTES.md (criar modelos/plugins),
+ CONTRIBUTING.md (desenvolvimento) e docs\ARQUITETURA.md (técnica).
 
- As configurações são montadas na ordem base -> material -> qualidade ->
- regras (perfis\regras.json); as últimas regras que casarem sobrescrevem
- as anteriores. As regras são automáticas e dependem do contexto da peça
- (tipo de peça, multicor, dimensões/esbeltez, overhang e contato com a
- mesa), sem IA nem fatiador:
-  - Chaveiro QR: preenchimento 100%, sem suporte, brim automático.
-  - Multicor (usa filamento 2): torre de purga ligada (enable_prime_tower
-    = 1, purge_in_prime_tower = 1).
-  - Monocor (inclui vazado, que é rebaixo no próprio filamento 1):
-    torre de purga desligada.
-  - Importado com overhang significativo: suporte normal(auto), ângulo
-    35° e distâncias/padrões seguros.
-  - Sem overhang (ou contexto vazio): suporte desligado.
-  - Peça alta (>80 mm), esguia (z > 30 e z > 3x a menor dimensão X/Y)
-    ou com contato na mesa <12% da área e z > 10 mm: brim automático
-    com largura 8 mm.
-
- Como escolher:
-  - Na interface, a área "Gerar arquivos .3mf" tem dois seletores:
-    "Material" (ABS/PETG/PLA) e "Qualidade" (Rápido/Normal/Qualidade).
-    O padrão é ABS — Normal (abs_normal); a escolha fica salva no
-    navegador; a descrição do combo aparece abaixo e os resultados
-    mostram o perfil usado. O botão "Baixar todos (.zip)" compacta os
-    .3mf gerados em um único ZIP (chaveiros.zip).
-  - No CLI: python gerar_chaveiro.py --perfil MATERIAL_QUALIDADE
-    (padrão abs_normal; ex.: petg_rapido, pla_qualidade). --perfil limpo
-    ainda é aceito internamente e gera um 3MF sem configurações.
-  - Na API: GET /api/perfis devolve {"ok": true, "padrao": "abs_normal",
-    "materiais": [...], "qualidades": [...], "perfis": [...]} com os 9
-    combos; POST /api/modelos/<id>/gerar aceita "perfil" opcional
-    (padrão abs_normal; id antigo/inválido retorna HTTP 400). O perfil
-    interno "limpo" não aparece na lista, mas continua aceito na API/CLI.
-
- Template final, cache e posicionamento:
-  - Para cada item, o servidor monta o contexto da peça, gera (ou
-    reaproveita) o template .3mf final com o base.3mf + configurações
-    substituídas e entrega esse caminho ao plugin gerar().
-  - O cache fica em saida\.cache_perfis\<sha1>.3mf (ignorado pelo Git);
-    a chave inclui o perfil, o contexto canônico e o hash de conteúdo
-    dos JSONs/base. A escrita é atômica e protegida por lock.
-  - Ao gravar, o 3MF lê printable_area/printable_height da configuração
-    (ex.: mesa 300x300) e aplica um transform no <build> do
-    3dmodel.model para centralizar a peça em X/Y e apoiar a base em
-    Z = 0. Peça maior que a mesa é centralizada sem erro (os avisos do
-    plugin continuam). Sem configuração (perfil limpo), usa a mesa
-    300x300 de fallback e mantém o transform identidade.
-  - Não há fatiamento nem G-code: o .3mf sai com configurações prontas
-    para abrir no Creality Print 07.03.03.6461.
-
- ARQUIVOS
-  app.py ................. entrada fina: lê os argumentos, migra modelos
-                          importados antigos (até o schema 6) e inicia o
-                          servidor local (http://127.0.0.1:8765). A API
-                          fica em servidor\ e os casos de uso em servicos\.
-  gerar_chaveiro.py ...... CLI do chaveiro QR (padrão abs_normal; usa
-                          servicos/geracao.py)
-  servidor\ .............. camada HTTP: http.py (Handler e roteador por
-                          tabela, validação de Host/Origin/Content-Type),
-                          rotas\ por domínio (modelos, perfis, logos,
-                          importacao, fontes, arquivos), respostas.py,
-                          erros.py
-  servicos\ .............. casos de uso: config.py (Configuracao/cfg,
-                          perfis_cache_dir), catalogo.py, estado.py,
-                          perfis.py, regras_impressao.py (contexto
-                          determinístico da peça), geracao.py,
-                          importacao.py, logos.py, arquivos.py e fontes.py
-  nucleo\ ................ biblioteca compartilhada: constantes (inclui
-                          PERFIL_PADRAO = "abs_normal"), erros, util,
-                          caminhos (safe_join), cache (LRU), validação,
-                          manifestos, perfis.py (fachada),
-                          perfis_impressao.py (motor material x qualidade
-                          + regras + cache de template), plugins (com
-                          cache), estado (escrita atômica, lock por modelo
-                          e merge de defaults do manifesto), fontes
-                          (descoberta e resolução segura), modelos.py
-                          (fachada de compatibilidade), imagem, preview
-                          (rebaixo em cinza sutil), malha_extrusada (com
-                          rebaixo_base/profundidade_rebaixo), tresmf (3MF
-                          limpo ou com perfil + posicionamento na mesa e
-                          validação do template), relevo (faces planas,
-                          relevo/inlay/vazado raso), importar.py
-                          (importação de STL/3MF e migração de manifestos
-                          até o schema 6) e importado.py (plugin
-                          compartilhado dos modelos importados)
-  modelos\ ............... modelos/plugins (chaveiro_qr, importado_<slug> e
-                          futuros modelos). modelo.json do Chaveiro QR tem
-                          protegido: true, tipo_peca: "chaveiro" e
-                          parametros_padrao (funciona sem dados.json). O
-                          estado modelos\chaveiro_qr\dados.json (formato
-                          {"parametros": {...}, "itens": [...]}) e as
-                          pastas modelos\importado_* são dados locais do
-                          usuário, ignorados pelo Git. Ao iniciar o app.py,
-                          manifestos importados antigos são migrados até o
-                          schema v6 (4->5 e 5->6 sem reescrever dados.json).
-  perfis\ ................ perfis automáticos: k2pro\base.3mf,
-                          materiais\{abs,petg,pla}.json,
-                          qualidades\{rapido,normal,qualidade}.json e
-                          regras.json
-  logos\ ................. logos de exemplo e enviadas pela interface
-  fontes\ ................ fontes .ttf/.otf versionadas do projeto; veja
-                          fontes\README.md (licenças e como adicionar)
-  web\ ................... interface da galeria: index.html, style.css,
-                          app.js (só entrypoint) e js\ (módulos ES sem
-                          bundler: api.js, estado.js, modelo.js, config.js e
-                          componentes\campos.js, fontes.js, visor3d.js,
-                          perfis.js, geracao.js, etc.) + vendor\ (Three.js
-                          local), seletores Material/Qualidade, botão ZIP,
-                          miniaturas, campos condicionais e modo
-                          "Selecionar face" no 3D
-  tests\ ................. testes automatizados (pytest): 114 passam e
-                          1 skip (symlink no Windows)
-  docs\ .................. documentação técnica (ARQUITETURA.md)
-  .github\workflows\ci.yml  lint (ruff) e testes em Linux/Windows com
-                          Python 3.12/3.13
-  requirements.txt ....... dependências para instalar com pip
-  requirements-dev.txt ... dependências de desenvolvimento (pytest e ruff)
-  pyproject.toml ......... configuração de pytest e ruff
-  AGENTES.md ............. guia para adicionar novos modelos e personalizar
-                          modelos importados
-  CONTRIBUTING.md ........ guia de contribuição (ambiente, testes, PR)
-  variantes_backup_v1.json  backup exato do antigo variantes.json (formato
-                          plano com parâmetros + lista "variantes"); não é
-                          mais o estado ativo
-  saida\ ................. os .3mf gerados (e a origem dos ZIPs de /api/zip);
-                          ignorada pelo Git, exceto saida\.gitkeep
-  saida\.cache_perfis\ ... templates .3mf finais gerados pelo motor de
-                          perfis (cache por sha1; ignorado pelo Git)
-
- SE ALGO DER ERRADO
+SE ALGO DER ERRADO
   - faltam dependências ... python -m pip install -r requirements.txt
-  - logo não apareceu ..... confira caminho e formato (veja os AVISOs)
+  - logo não apareceu ..... confira caminho e formato (veja os AVISOS)
   - QR cortado/fora ...... veja os AVISOS; reduza qr_mm ou ajuste qr_y/qr_x
   - QR denso (link longo) . aumente qr_mm ou encurte o link
   - quer mais nitidez ..... resolucao_px_por_mm = 10
   - importação recusada ... use .stl ou .3mf de até 50 MB no navegador
                            (limite de 60 MB no servidor); veja a mensagem
                            de erro exibida na interface
-  - modelo importado em escala errada ... as unidades são tratadas como mm;
-                           ajuste o parâmetro "Escala (%)" após importar
+  - modelo importado em escala errada ... as unidades são tratadas como
+                           mm; ajuste o parâmetro "Escala (%)" após
+                           importar
   - modelo importado com aviso de malha aberta ... o fatiador pode pedir
                            reparos; confira a peça no Creality Print
   - não consigo excluir .. o chaveiro_qr (e qualquer modelo com
@@ -574,42 +452,44 @@ PERSONALIZAR MODELO IMPORTADO
                            modelos importados podem ser excluídos (veja
                            EXCLUIR MODELO)
   - personalização fora da face ... veja os AVISOS; reduza o tamanho ou
-                           ajuste X/Y, ou escolha outra face no seletor do
-                           grupo (Face do nome / Face da logo / Face do QR)
-  - geração lenta no importado ... normal em malhas grandes (união/diferença
-                           booleana, inclusive o rebaixo vazado); reduza a
-                           "Resolução do relevo" ou a "Escala (%)"
+                           ajuste X/Y, ou escolha outra face no seletor
+                           do grupo (Face do nome / Face da logo / Face
+                           do QR)
+  - geração lenta no importado ... normal em malhas grandes (união/
+                           diferença booleana, inclusive o rebaixo
+                           vazado); reduza a "Resolução do relevo" ou a
+                           "Escala (%)"
   - opção de face estranha . as faces são detectadas por áreas planas
                            conexas; peças curvas podem ter opções pequenas
                            ou nenhuma face plana adequada
   - clique no 3D não aplica a face ... o modo padrão é girar: clique em
                            "Selecionar face" (o botão muda para
-                           "Selecionando face (Esc cancela)") e clique sem
-                           arrastar (>3 px) e rapidamente (<350 ms) numa
-                           face detectada; confirme que está na aba 3D de
-                           um modelo importado, que o destino Nome/Logo/QR
-                           está ativo e que não houve giro/zoom. Clique
-                           fora de face mantém o modo ativo; Esc cancela.
-                           O Chaveiro QR (vista placa) não tem barra.
-  - seleção de face foi cancelada sozinha ... o modo volta a girar depois
-                           de aplicar uma face, ao trocar de aba/item/
-                           modelo/cena ou quando aparece um overlay no
-                           visor; reative "Selecionar face" se precisar.
+                           "Selecionando face (Esc cancela)") e clique
+                           sem arrastar (>3 px) e rapidamente (<350 ms)
+                           numa face detectada; confirme que está no
+                           visualizador 3D de um modelo importado, que o
+                           destino Nome/Logo/QR está ativo e que não
+                           houve giro/zoom. Clique fora de face mantém o
+                           modo ativo; Esc cancela. O Chaveiro QR (vista
+                           placa) não tem barra.
+  - seleção de face foi cancelada sozinha ... o modo volta a girar
+                           depois de aplicar uma face, ao trocar de
+                           item/modelo/cena ou quando aparece um overlay
+                           no visor; reative "Selecionar face" se precisar.
   - elemento na base ficou rebaixado (inlay) ... é automático quando o
                            relevo saliente ultrapassaria z < 0: o padrão
                            fica rente à superfície (bolsão com profundidade
                            max(Altura do relevo, 0,40 mm)), impressão com
-                           z >= 0 e filamento 2 no padrão; o Verso mostra
-                           o inlay por baixo
+                           z >= 0 e filamento 2 no padrão; gire o 3D para
+                           ver o inlay por baixo
   - item antigo com uma única face ... se o item só tem o campo antigo
                            superficie, os três elementos herdam essa face
                            até você escolher outras nos novos seletores
-  - nome/logo vazado não atravessou a peça ... é o comportamento atual:
-                           vazado é um rebaixo raso (padrão 0,8 mm), não
-                           um furo passante; não há opção passante. A
-                           profundidade vem de "Profundidade do vazado
-                           (mm)" e é limitada pela espessura para manter
-                           0,4 mm de parede.
+  - nome/logo vazado não atravessou a peça ... o vazado é um rebaixo
+                           raso (padrão 0,8 mm), não um furo passante;
+                           não há opção passante. A profundidade vem de
+                           "Profundidade do vazado (mm)" e é limitada
+                           pela espessura para manter 0,4 mm de parede.
   - aviso "Profundidade do vazado limitada a ... mm" ... a espessura
                            disponível não comporta a profundidade pedida
                            com 0,4 mm de parede; a geração usa a
@@ -618,75 +498,78 @@ PERSONALIZAR MODELO IMPORTADO
                            é fina demais: espessura - 0,4 mm ficou abaixo
                            do mínimo de 0,2 mm. Aumente a espessura ou use
                            acabamento "filamento".
-  - 3MF saiu sem configuração de impressão . confira se o perfil enviado
+  - 3MF saiu sem configuração de impressão ... confira se o perfil usado
                            foi "limpo" (perfil interno, 3MF sem
                            configurações). O padrão é abs_normal (ABS —
                            Normal), que sai com configurações da K2 Pro,
                            regras da peça e peça centralizada na mesa.
-  - "Perfil de impressão inválido" ... o id enviado em "perfil" não existe
-                           ou é um perfil antigo (ex.: k2pro_abs_v1,
-                           k2pro_abs_v2): use um dos 9 combos
-                           material_qualidade retornados por GET /api/perfis
-                           (ex.: abs_normal, petg_rapido, pla_qualidade) ou
-                           o interno "limpo". Para material/qualidade novos,
-                           crie o JSON em perfis\materiais ou
-                           perfis\qualidades (id igual ao nome do arquivo)
-                           e confira se há material e qualidade válidos
-                           para combinar.
-  - material/qualidade novo não aparece ... confira o JSON: id válido e
-                           igual ao nome do arquivo, "nome" preenchido e
-                           "ajustes" como objeto; arquivos inválidos geram
-                           AVISO no console do app.py e são ignorados.
-  - "Baixar todos (.zip)" falhou ... o ZIP só inclui arquivos .3mf gerados
-                           nesta sessão e presentes em saida\; gere os
-                           arquivos primeiro e confira se a pasta saida\
-                           não foi limpa ou movida
+  - perfil de impressão inválido/antigo ... use um dos perfis oferecidos
+                           na interface (Material × Qualidade); o perfil
+                           interno "limpo" só está disponível pelo CLI
+                           (--perfil limpo).
+  - material/qualidade novo não aparece ... confira o JSON em
+                           perfis\materiais\ ou perfis\qualidades\: ele
+                           precisa ser válido, com "id" igual ao nome do
+                           arquivo (sem extensão) e "ajustes" como
+                           objeto. Arquivos inválidos são ignorados com
+                           AVISO no console. Detalhes em
+                           docs\ARQUITETURA.md.
+  - "Baixar todos (.zip)" falhou ... o ZIP só inclui arquivos .3mf
+                           gerados e presentes em saida\; gere os arquivos
+                           primeiro e confira se a pasta saida\ não foi
+                           limpa ou movida.
   - campos do grupo Nome/Logo/QR sumiram ... nos importados eles ficam
                            ocultos enquanto o checkbox "Incluir ..." do
                            grupo está desmarcado; marque o checkbox para
-                           mostrar (os valores digitados são preservados)
-  - miniatura do modelo não aparece ... o cartão usa o ícone quando o
-                           campo "miniatura" do modelo.json está vazio, a
-                           URL não carrega ou não é segura; confira o valor
-                           em GET /api/modelos
-  - variantes.json sumiu ... o estado agora é modelos\chaveiro_qr\dados.json
-                           (formato canônico); o antigo ficou preservado em
+                           mostrar (os valores digitados são preservados).
+  - miniatura do modelo não aparece ... o cartão e o cabeçalho usam
+                           primeiro a "foto" 3D gerada no navegador, depois
+                           o campo "miniatura" do modelo.json (URL precisa
+                           carregar e ser segura) e por fim o ícone. Se o
+                           modelo tem itens e a foto 3D ainda não apareceu
+                           (ex.: WebGL indisponível ou localStorage cheio),
+                           o fallback é "miniatura"/ícone.
+  - variantes.json sumiu ... o estado agora é
+                           modelos\chaveiro_qr\dados.json (formato
+                           canônico); o antigo ficou preservado em
                            variantes_backup_v1.json e é convertido
-                           automaticamente se dados.json faltar. O
-                           dados.json é local (ignorado pelo Git); se ele não
-                           existir, o chaveiro usa parametros_padrao e você
-                           cria os itens pela interface
-  - fonte não aparece no seletor ... confira se o arquivo .ttf/.otf está em
-                           fontes\ (ou instalado no sistema) e se é uma fonte
-                           válida; fontes de sistema são listadas
-                           automaticamente via GET /api/fontes
-  - seletor de fonte mostrou "Fonte atual (não instalada)" ... o item salvo
-                           aponta para uma fonte que não está mais nas pastas
-                           permitidas; escolha outra na lista ou deixe o valor
-                           automático (ao gerar, o servidor usa a fonte padrão
-                           e registra aviso)
-  - campo de fonte virou caixa de texto ... o GET /api/fontes falhou ou não
-                           retornou fontes; a interface cai para texto comum
-                           para não quebrar a tela (veja o console/rede)
-  - "não foi possível carregar a fonte" / aviso de fonte ... o caminho salvo
-                           está fora de fontes\, dos diretórios do sistema ou
-                           de CENTRO_MODELOS_FONTES_DIRS; o modelo usa a fonte
-                           padrão disponível (ou a do Pillow) e continua
+                           automaticamente se dados.json faltar. Se
+                           dados.json não existir, o chaveiro usa
+                           parametros_padrao e você cria os itens pela
+                           interface.
+  - fonte não aparece no seletor ... confira se o arquivo .ttf/.otf está
+                           em fontes\ (ou instalado no sistema) e se é uma
+                           fonte válida; fontes de sistema são listadas
+                           automaticamente.
+  - seletor de fonte mostrou "Fonte atual (não instalada)" ... o item
+                           salvo aponta para uma fonte que não está mais
+                           nas pastas permitidas; escolha outra na lista
+                           ou deixe o valor automático (ao gerar, o
+                           servidor usa a fonte padrão e registra aviso).
+  - campo de fonte virou caixa de texto ... a lista de fontes não
+                           carregou; a interface cai para texto comum
+                           para não quebrar a tela (veja o console/rede).
+  - "não foi possível carregar a fonte" / aviso de fonte ... o caminho
+                           salvo está fora de fontes\, dos diretórios do
+                           sistema ou de CENTRO_MODELOS_FONTES_DIRS; o
+                           modelo usa a fonte padrão disponível (ou a do
+                           Pillow) e continua.
   - "Não foi possível rebaixar o vazado na peça" ... a diferença
                            booleana do cortador raso falhou (malha
-                           aberta/auto-intersectada ou `manifold3d`
+                           aberta/auto-intersectada ou manifold3d
                            ausente); repare a malha, reduza/reposicione o
                            elemento ou escolha outra face. No preview 3D a
-                           falha do rebaixo é ignorada com aviso no console
-  - modelo importado antigo foi atualizado ao abrir o app ... era um
-                           manifesto com schema_importado menor que 6; o
-                           app.py migra na inicialização. As migrações 4->5
-                           e 5->6 só ajustam o manifesto (5->6 acrescenta
-                           vazado_profundidade_mm e atualiza os textos dos
-                           acabamentos para rebaixo raso) e não tocam em
-                           dados.json; schemas < 4 recalculam
-                           campos/faces e ajustam o estado.
-  - chaveiro_qr sem dados.json ... o manifesto tem parametros_padrao, então
-                           o modelo abre e pré-visualiza com os padrões; os
-                           itens são criados na interface e salvos em
-                           modelos\chaveiro_qr\dados.json (arquivo local)
+                           falha do rebaixo é ignorada com aviso no
+                           console.
+  - modelo importado antigo foi atualizado ao abrir o app ... modelos
+                           importados de schemas anteriores são migrados
+                           automaticamente para o schema 6 na
+                           inicialização; as migrações 4->5 e 5->6 só
+                           ajustam o manifesto e não tocam em dados.json
+                           (schemas mais antigos recalculam campos/faces e
+                           ajustam o estado).
+  - chaveiro_qr sem dados.json ... o manifesto tem parametros_padrao,
+                           então o modelo abre e pré-visualiza com os
+                           padrões; os itens são criados na interface e
+                           salvos em modelos\chaveiro_qr\dados.json
+                           (arquivo local).

@@ -4,12 +4,15 @@
 
 export const ATRASO_SALVAR = 700;
 export const ATRASO_PREVIEW = 600;
-export const ABAS = ['frente', 'verso', '3d'];
 
 export const CHAVE_MODELO_SALVO = 'centroDeModelos.modeloSelecionado';
-export const CHAVE_ABA = 'centroDeModelos.aba';
 export const CHAVE_DESTINO_FACE = 'centroDeModelos.destinoFace3d';
 export const CHAVE_PERFIL_IMPRESSAO = 'centroDeModelos.perfilImpressao';
+export const CHAVE_TEMA = 'centroDeModelos.tema';
+export const CHAVE_MINIATURAS = 'centroDeModelos.miniaturas3d';
+
+export const TEMA_CLARO = 'claro';
+export const TEMA_ESCURO = 'escuro';
 
 export const PERFIL_LIMPO_ID = 'limpo';
 export const PERFIL_LIMPO_FALLBACK = {
@@ -28,7 +31,7 @@ export const TIPOS_LOGO_PERMITIDOS = ['.svg', '.png'];
 export const TIPOS_MODELO_PERMITIDOS = ['.stl', '.3mf'];
 export const TAMANHO_MAXIMO_MODELO = 50 * 1024 * 1024;
 
-/** Fallback de modelo protegido quando o manifesto/backend não informa `protegido`. */
+/** Fallback de modelo protegido quando o manifesto/backend informa `protegido`. */
 export const MODELO_BASE_ID = 'chaveiro_qr';
 
 /**

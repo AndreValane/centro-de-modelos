@@ -1,9 +1,11 @@
-import { ABAS, ATRASO_PREVIEW, CHAVE_ABA } from '../config.js';
+import { ATRASO_PREVIEW } from '../config.js';
 import { apiPost } from '../api.js';
-import { eModeloAtual, gravarStorage, modeloAtual, snapshotEstado, state, uiDe } from '../estado.js';
+import { eModeloAtual, itemAtual, modeloAtual, snapshotEstado, uiDe } from '../estado.js';
 import { criar, els, limpar } from '../dom.js';
 import { mensagemErro } from '../util.js';
+import { resumoItem } from '../modelo.js';
 import { salvarEstado } from './persistencia.js';
+import { agendarMiniaturaDoPreview } from './miniaturas.js';
 import {
   atualizarBarra3D,
   iniciarLoopVisor,
@@ -11,47 +13,76 @@ import {
   pararLoopVisor,
   redimensionarVisor,
   renderizar3DSeNecessario,
+  resetarVista3D,
   sincronizarDestaque3D,
   visor,
 } from './visor3d.js';
 
 /* --------------------------------------------------------------------------
-   Pré-visualização (2D + estado)
+   Pré-visualização 3D (estado, cabeçalho, detalhes e modo expandido)
    -------------------------------------------------------------------------- */
 
-const imagensAtuais = { frente: '', verso: '' };
+let estadoExpandido = false;
 
-export function limparImagensPreview() {
-  imagensAtuais.frente = '';
-  imagensAtuais.verso = '';
-  if (els.imgFrente) {
-    els.imgFrente.removeAttribute('src');
-    els.imgFrente.hidden = true;
-  }
-  if (els.imgVerso) {
-    els.imgVerso.removeAttribute('src');
-    els.imgVerso.hidden = true;
-  }
-  if (els.avisoSemVerso) els.avisoSemVerso.hidden = true;
+export function estaExpandido() {
+  return estadoExpandido;
 }
 
-export function normalizarSrcImagem(src) {
-  return typeof src === 'string' ? src.trim() : '';
+export function definirExpandido(ativo, { restaurarFoco = true } = {}) {
+  const expandir = !!ativo;
+  if (expandir && els.btnExpandirPreview && els.btnExpandirPreview.disabled) return;
+
+  estadoExpandido = expandir;
+
+  if (els.previewCaixa) {
+    els.previewCaixa.classList.toggle('expandida', expandir);
+    if (expandir) {
+      els.previewCaixa.setAttribute('role', 'dialog');
+      els.previewCaixa.setAttribute('aria-modal', 'true');
+      els.previewCaixa.setAttribute('aria-label', 'Visualização 3D ampliada');
+      els.previewCaixa.setAttribute('tabindex', '-1');
+    } else {
+      els.previewCaixa.removeAttribute('role');
+      els.previewCaixa.removeAttribute('aria-modal');
+      els.previewCaixa.removeAttribute('aria-label');
+      els.previewCaixa.removeAttribute('tabindex');
+    }
+  }
+  if (els.previewExpandidoTopo) els.previewExpandidoTopo.hidden = !expandir;
+  if (els.previewScrim) els.previewScrim.hidden = !expandir;
+  document.body.classList.toggle('preview-expandida', expandir);
+
+  if (els.btnExpandirPreview) {
+    els.btnExpandirPreview.setAttribute('aria-pressed', expandir ? 'true' : 'false');
+    els.btnExpandirPreview.title = expandir
+      ? 'Recolher a visualização 3D (F)'
+      : 'Expandir a visualização 3D (F)';
+  }
+  if (els.btnExpandirPreviewTexto) {
+    els.btnExpandirPreviewTexto.textContent = expandir ? 'Recolher' : 'Expandir';
+  }
+
+  window.requestAnimationFrame(() => {
+    redimensionarVisor();
+    iniciarLoopVisor();
+    if (expandir) {
+      try {
+        if (els.btnFecharExpandido) els.btnFecharExpandido.focus({ preventScroll: true });
+      } catch (erro) {
+        /* foco opcional */
+      }
+    } else if (restaurarFoco) {
+      try {
+        if (els.btnExpandirPreview) els.btnExpandirPreview.focus({ preventScroll: true });
+      } catch (erro) {
+        /* foco opcional */
+      }
+    }
+  });
 }
 
-export function definirImagem(chave, src) {
-  const img = chave === 'frente' ? els.imgFrente : els.imgVerso;
-  const valor = normalizarSrcImagem(src);
-  imagensAtuais[chave] = valor;
-  const srcAtual = img.getAttribute('src') || '';
-  if (!valor) {
-    // Sem imagem: remove de fato o src para nunca deixar a imagem anterior visível.
-    if (srcAtual) img.removeAttribute('src');
-    img.hidden = true;
-    return;
-  }
-  if (srcAtual !== valor) img.src = valor;
-  img.hidden = false;
+export function alternarExpandido() {
+  definirExpandido(!estadoExpandido);
 }
 
 export function agendarPreview(modelo, atraso = ATRASO_PREVIEW) {
@@ -129,21 +160,21 @@ export async function atualizarPreview(modelo) {
   ui.previewCarregando = false;
 
   if (eModeloAtual(modelo)) {
-    renderizarPreview();
-    if (state.aba === '3d' && resultado.dados) {
-      renderizar3DSeNecessario();
-      redimensionarVisor();
-      iniciarLoopVisor();
+    if (resultado.dados) {
+      try {
+        agendarMiniaturaDoPreview(modelo.id, resultado.dados.vista3d);
+      } catch (erro) {
+        console.warn('Não foi possível agendar a miniatura 3D:', erro);
+      }
     }
-  }
-}
-
-export function atualizarAbasUI() {
-  for (const botao of els.abas) {
-    const ativa = botao.dataset.aba === state.aba;
-    botao.classList.toggle('ativa', ativa);
-    botao.setAttribute('aria-selected', ativa ? 'true' : 'false');
-    botao.tabIndex = ativa ? 0 : -1;
+    renderizarPreview();
+    if (resultado.dados) {
+      renderizar3DSeNecessario();
+      window.requestAnimationFrame(() => {
+        redimensionarVisor();
+        iniciarLoopVisor();
+      });
+    }
   }
 }
 
@@ -154,39 +185,20 @@ export function renderizarPreview() {
   const temItens = modelo.estado.itens.length > 0;
   const dados = (temItens && ui.preview && ui.preview.dados) ? ui.preview.dados : null;
   const erro = (temItens && ui.preview && ui.preview.erro) ? ui.preview.erro : '';
-  const modo = state.aba;
 
-  atualizarAbasUI();
-
-  els.previewCena.dataset.modo = modo;
-  els.previewCena.classList.toggle('xadrez', !!dados && modo !== '3d');
-  els.previewCena.classList.toggle('modo-3d', !!dados && modo === '3d');
-
-  els.painelFrente.hidden = !(dados && modo === 'frente');
-  els.painelVerso.hidden = !(dados && modo === 'verso');
-  els.painel3d.hidden = !(dados && modo === '3d');
+  els.previewCena.classList.toggle('modo-3d', !!dados);
+  els.painel3d.hidden = !dados;
 
   if (dados) {
     els.previewVazio.hidden = true;
     els.previewErro.hidden = true;
-    const temVerso = !!normalizarSrcImagem(dados.verso);
-    definirImagem('frente', dados.frente);
-    definirImagem('verso', dados.verso);
-    if (els.imgVerso) els.imgVerso.hidden = !temVerso;
-    if (els.avisoSemVerso) els.avisoSemVerso.hidden = temVerso;
   } else if (erro) {
     els.previewVazio.hidden = true;
     els.previewErro.hidden = false;
     els.previewErroTexto.textContent = erro;
-    definirImagem('frente', '');
-    definirImagem('verso', '');
-    if (els.avisoSemVerso) els.avisoSemVerso.hidden = true;
   } else {
     els.previewVazio.hidden = false;
     els.previewErro.hidden = true;
-    definirImagem('frente', '');
-    definirImagem('verso', '');
-    if (els.avisoSemVerso) els.avisoSemVerso.hidden = true;
     if (!temItens) {
       els.previewVazioTitulo.textContent = 'Nenhum item para visualizar';
       els.previewVazioTexto.textContent = 'Crie ou selecione um item para ver a pré-visualização aqui.';
@@ -194,21 +206,40 @@ export function renderizarPreview() {
       els.previewVazioTitulo.textContent = 'Gerando pré-visualização…';
       els.previewVazioTexto.textContent = 'Aguarde um instante.';
     } else {
-      els.previewVazioTitulo.textContent = 'Pré-visualização';
+      els.previewVazioTitulo.textContent = 'Pré-visualização 3D';
       els.previewVazioTexto.textContent = 'A pré-visualização aparecerá aqui em breve.';
     }
   }
 
   els.previewCarregando.hidden = !ui.previewCarregando;
-  els.btnAtualizarPreview.classList.toggle('carregando', !!ui.previewCarregando);
+
+  const item = itemAtual(modelo);
+  const nomeDoItem = item ? resumoItem(modelo, item, ui.itemSelecionado).nome : '';
+
+  els.previewNome.textContent = 'Pré-visualização 3D';
+  if (dados) {
+    els.previewSub.textContent = nomeDoItem ? `${modelo.nome} · ${nomeDoItem}` : modelo.nome;
+  } else {
+    els.previewSub.textContent = 'Selecione um item para visualizar.';
+  }
+  if (els.previewExpandidoTitulo) els.previewExpandidoTitulo.textContent = modelo.nome;
+  if (els.previewExpandidoSub) {
+    els.previewExpandidoSub.textContent = dados
+      ? ('Pré-visualização 3D' + (nomeDoItem ? ` · ${nomeDoItem}` : ''))
+      : '';
+  }
+
+  const podeExpandir = !!(dados && modelo.estado.itens.length);
+  if (els.btnExpandirPreview) els.btnExpandirPreview.disabled = !podeExpandir;
+  if (!podeExpandir && estadoExpandido) {
+    definirExpandido(false, { restaurarFoco: false });
+  }
 
   renderizarDetalhesPreview(dados);
 
   if (!dados) {
     pararLoopVisor();
     if (visor.grupo || visor.token) limparCenaVisor();
-  } else if (modo !== '3d') {
-    pararLoopVisor();
   }
 
   atualizarBarra3D();
@@ -239,26 +270,53 @@ export function renderizarDetalhesPreview(dados) {
   els.arquivoSugeridoValor.textContent = arquivo;
 }
 
-export function mudarAba(aba) {
-  if (!ABAS.includes(aba) || state.aba === aba) return;
-  state.aba = aba;
-  gravarStorage(CHAVE_ABA, aba);
+function campoEditavel(alvo) {
+  if (!alvo) return false;
+  const tag = alvo.tagName ? String(alvo.tagName).toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return alvo.isContentEditable === true;
+}
 
-  renderizarPreview();
+export function inicializarEventosPreview() {
+  if (els.btnExpandirPreview) {
+    els.btnExpandirPreview.addEventListener('click', alternarExpandido);
+  }
+  if (els.btnFecharExpandido) {
+    els.btnFecharExpandido.addEventListener('click', () => definirExpandido(false));
+  }
+  if (els.previewScrim) {
+    els.previewScrim.addEventListener('click', () => definirExpandido(false));
+  }
 
-  if (aba !== '3d') {
-    pararLoopVisor();
-    return;
-  }
-  const modelo = modeloAtual();
-  if (!modelo) return;
-  const ui = uiDe(modelo);
-  const temDados = modelo.estado.itens.length > 0 && ui.preview && ui.preview.dados;
-  if (temDados) {
-    renderizar3DSeNecessario();
-    window.requestAnimationFrame(() => {
-      redimensionarVisor();
-      iniciarLoopVisor();
-    });
-  }
+  window.addEventListener('keydown', (ev) => {
+    if (!ev) return;
+    const dialogoAberto = !!document.querySelector('dialog[open]');
+
+    if (ev.key === 'Escape' || ev.key === 'Esc') {
+      if (dialogoAberto) return;
+      if (els.previewScrim && els.previewScrim.hidden === false) {
+        if (visor.modoSelecao) return;
+        definirExpandido(false);
+      }
+      return;
+    }
+
+    if (dialogoAberto) return;
+    if (document.body.classList.contains('galeria-aberta')) return;
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    if (campoEditavel(ev.target)) return;
+    if (ev.repeat) return;
+
+    const tecla = ev.key;
+    if (tecla === 'f' || tecla === 'F') {
+      if (els.btnExpandirPreview && !els.btnExpandirPreview.disabled) {
+        ev.preventDefault();
+        definirExpandido(!estadoExpandido);
+      }
+      return;
+    }
+    if (tecla === 'r' || tecla === 'R') {
+      resetarVista3D();
+    }
+  });
 }

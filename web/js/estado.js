@@ -7,7 +7,6 @@ import { PERFIL_LIMPO_FALLBACK, PERFIL_LIMPO_ID } from './config.js';
 export const state = {
   modelos: [],
   modeloId: null,
-  aba: 'frente',
   carregando: true,
   erroCarregamento: null,
   logos: [],

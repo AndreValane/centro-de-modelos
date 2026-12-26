@@ -1,17 +1,86 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="claro">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" id="meta-theme-color" content="#f4f6fb">
   <title>Centro de Modelos</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M16 6l8 4.5v9L16 24l-8-4.5v-9L16 6z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M8 10.5l8 4.5 8-4.5M16 15v9' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    /* Aplica o tema antes da primeira pintura para evitar piscar (FOUC). */
+    (function () {
+      try {
+        var salvo = localStorage.getItem('centroDeModelos.tema');
+        var tema = (salvo === 'claro' || salvo === 'escuro')
+          ? salvo
+          : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'escuro' : 'claro');
+        document.documentElement.dataset.tema = tema;
+      } catch (erro) { /* mantém o tema claro padrão */ }
+    })();
+  </script>
   <link rel="stylesheet" href="/style.css">
   <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
 </head>
 <body>
+  <!-- Sprite de ícones SVG (sem dependências externas) -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="icone-cubo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7L12 2.5Z"/><path d="M3.5 7 12 11.75 20.5 7"/><path d="M12 11.75V21.5"/>
+    </symbol>
+    <symbol id="icone-importar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+    </symbol>
+    <symbol id="icone-baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>
+    </symbol>
+    <symbol id="icone-lixo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="m6 7 1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/><path d="M10 11v5M14 11v5"/>
+    </symbol>
+    <symbol id="icone-mais" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="icone-expandir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+    </symbol>
+    <symbol id="icone-recolher" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M16 3v3a2 2 0 0 0 2 2h3"/><path d="M8 21v-3a2 2 0 0 0-2-2H3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+    </symbol>
+    <symbol id="icone-fechar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 6l12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="icone-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+    </symbol>
+    <symbol id="icone-lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/>
+    </symbol>
+    <symbol id="icone-camera-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+    </symbol>
+    <symbol id="icone-zoom-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6M11 8v6"/>
+    </symbol>
+    <symbol id="icone-zoom-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 11h6"/>
+    </symbol>
+    <symbol id="icone-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+    </symbol>
+    <symbol id="icone-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 6 6 6-6 6"/>
+    </symbol>
+    <symbol id="icone-alerta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3.5 2.8 19a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L12 3.5Z"/><path d="M12 9v4.5"/><path d="M12 17.2h.01"/>
+    </symbol>
+  </svg>
+
   <header class="topo">
     <div class="topo-conteudo">
+      <button type="button" class="botao botao-fantasma botao-galeria-mobile" id="btn-abrir-galeria" aria-controls="coluna-galeria" aria-expanded="false" aria-label="Abrir galeria de modelos" title="Abrir galeria de modelos">
+        <svg class="icone" aria-hidden="true"><use href="#icone-menu"/></svg>
+        <span>Modelos</span>
+      </button>
       <div class="marca">
         <div class="marca-icone" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -22,22 +91,33 @@
         </div>
         <div class="marca-texto">
           <h1>Centro de Modelos</h1>
-          <p class="subtitulo">Escolha um modelo, preencha os dados, pré-visualize em 2D e 3D e gere os arquivos .3mf para impressão.</p>
+          <p class="subtitulo">Escolha um modelo, edite os dados, veja em 3D e gere os arquivos .3mf.</p>
         </div>
       </div>
-      <span class="topo-chip">Impressão 3D · .3mf</span>
+      <div class="topo-acoes">
+        <span class="topo-chip">Impressão 3D · .3mf</span>
+        <button type="button" class="botao botao-fantasma botao-icone botao-tema" id="btn-tema" aria-label="Ativar tema escuro" title="Alternar tema claro/escuro" aria-pressed="false">
+          <svg class="icone icone-tema-sol" aria-hidden="true"><use href="#icone-sol"/></svg>
+          <svg class="icone icone-tema-lua" aria-hidden="true"><use href="#icone-lua"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <div class="layout">
-    <aside class="coluna-galeria" aria-label="Galeria de modelos">
+  <div class="layout" id="layout">
+    <div class="scrim" id="scrim-galeria" hidden></div>
+
+    <aside class="coluna-galeria" id="coluna-galeria" aria-label="Galeria de modelos">
       <div class="galeria-cabecalho">
         <h2>Modelos</h2>
         <span class="contagem" id="contagem-modelos" hidden></span>
+        <button type="button" class="botao botao-fantasma botao-icone botao-fechar-galeria" id="btn-fechar-galeria" aria-label="Fechar galeria de modelos" title="Fechar">
+          <svg class="icone" aria-hidden="true"><use href="#icone-fechar"/></svg>
+        </button>
       </div>
       <div class="importar-modelo">
         <button type="button" class="botao botao-primario botao-importar" id="btn-importar-modelo" title="Adicionar um arquivo STL ou 3MF à galeria">
-          <span aria-hidden="true">⬆</span>
+          <svg class="icone" aria-hidden="true"><use href="#icone-importar"/></svg>
           <span id="btn-importar-modelo-texto">Importar STL / 3MF</span>
         </button>
         <input type="file" id="input-importar-modelo" accept=".stl,.3mf,model/stl,model/3mf" hidden tabindex="-1">
@@ -82,7 +162,7 @@
               <span id="estado-salvamento-texto">Tudo salvo</span>
             </button>
             <button type="button" id="btn-excluir-modelo" class="botao botao-perigo-secundario botao-pequeno btn-excluir-modelo" title="Excluir este modelo da galeria">
-              <span class="icone-excluir" aria-hidden="true">🗑</span>
+              <span class="icone-excluir" aria-hidden="true"><svg class="icone"><use href="#icone-lixo"/></svg></span>
               <span id="btn-excluir-modelo-texto">Excluir modelo</span>
             </button>
           </div>
@@ -99,7 +179,10 @@
                   <h3 class="secao-titulo" id="titulo-itens">Itens e variantes</h3>
                   <p class="secao-descricao">Cada item gera um arquivo .3mf separado.</p>
                 </div>
-                <button type="button" class="botao botao-secundario botao-pequeno" id="btn-novo-item">＋ Novo item</button>
+                <button type="button" class="botao botao-secundario botao-pequeno" id="btn-novo-item">
+                  <svg class="icone" aria-hidden="true"><use href="#icone-mais"/></svg>
+                  <span>Novo item</span>
+                </button>
               </div>
               <ul class="lista-itens" id="lista-itens" aria-label="Itens do modelo"></ul>
               <p class="vazio-lista" id="itens-vazio" hidden>Nenhum item ainda. Clique em <strong>Novo item</strong> para começar.</p>
@@ -121,7 +204,7 @@
             <!-- Parâmetros globais do modelo -->
             <details class="cartao secao-recolhivel" id="secao-parametros">
               <summary class="resumo-recolhivel">
-                <span class="seta" aria-hidden="true">▸</span>
+                <span class="seta" aria-hidden="true"><svg class="icone"><use href="#icone-seta"/></svg></span>
                 <span class="resumo-textos">
                   <span class="secao-titulo">Configurações do modelo</span>
                   <span class="secao-descricao">Ajustes globais usados em todos os itens.</span>
@@ -133,38 +216,46 @@
             </details>
           </div>
 
-          <div class="coluna-preview">
-            <!-- Pré-visualização -->
+          <div class="coluna-lateral">
+            <!-- Pré-visualização 3D -->
             <section class="cartao painel-preview" aria-labelledby="titulo-preview">
-              <h3 class="titulo-oculto" id="titulo-preview">Pré-visualização</h3>
               <div class="preview-topo">
-                <div class="abas" role="tablist" aria-label="Modo de pré-visualização">
-                  <button type="button" class="aba ativa" role="tab" id="aba-frente" data-aba="frente" aria-selected="true" aria-controls="painel-frente">Frente</button>
-                  <button type="button" class="aba" role="tab" id="aba-verso" data-aba="verso" aria-selected="false" aria-controls="painel-verso" tabindex="-1">Verso</button>
-                  <button type="button" class="aba" role="tab" id="aba-3d" data-aba="3d" aria-selected="false" aria-controls="painel-3d" tabindex="-1">3D</button>
+                <div class="preview-identidade">
+                  <span class="preview-selo" aria-hidden="true"><svg class="icone"><use href="#icone-cubo"/></svg></span>
+                  <div class="preview-titulos">
+                    <h3 class="preview-nome" id="preview-nome">Pré-visualização 3D</h3>
+                    <p class="preview-sub" id="preview-sub">Selecione um item para visualizar.</p>
+                  </div>
                 </div>
-                <button type="button" class="botao botao-fantasma botao-pequeno" id="btn-atualizar-preview" title="Atualizar a pré-visualização agora">
-                  <span class="icone-girar" aria-hidden="true">↻</span>
-                  <span>Atualizar pré-visualização</span>
-                </button>
+                <div class="preview-acoes">
+                  <button type="button" class="botao botao-fantasma botao-pequeno botao-expandir" id="btn-expandir-preview" aria-pressed="false" title="Expandir a visualização 3D (F)" disabled>
+                    <svg class="icone icone-expandir" aria-hidden="true"><use href="#icone-expandir"/></svg>
+                    <svg class="icone icone-recolher" aria-hidden="true"><use href="#icone-recolher"/></svg>
+                    <span id="btn-expandir-preview-texto">Expandir</span>
+                  </button>
+                </div>
               </div>
 
               <div class="preview-caixa" id="preview-caixa">
-                <div class="preview-cena" id="preview-cena" data-modo="frente">
-                  <div class="preview-painel" id="painel-frente" data-painel="frente" role="tabpanel" aria-labelledby="aba-frente">
-                    <img id="img-frente" alt="Pré-visualização da frente do item" draggable="false">
+                <div class="preview-expandido-topo" id="preview-expandido-topo" hidden>
+                  <div class="preview-expandido-titulos">
+                    <strong id="preview-expandido-titulo">Pré-visualização 3D</strong>
+                    <span id="preview-expandido-sub"></span>
                   </div>
-                  <div class="preview-painel" id="painel-verso" data-painel="verso" role="tabpanel" aria-labelledby="aba-verso" hidden>
-                    <img id="img-verso" alt="Pré-visualização do verso do item" draggable="false">
-                    <div class="preview-painel-vazio" id="aviso-sem-verso" hidden>
-                      <div class="preview-vazio-icone" aria-hidden="true">◌</div>
-                      <strong>Verso indisponível</strong>
-                      <span>Este modelo não tem visualização do verso.</span>
-                    </div>
-                  </div>
-                  <div class="preview-painel" id="painel-3d" data-painel="3d" role="tabpanel" aria-labelledby="aba-3d" hidden>
+                  <button type="button" class="botao botao-fantasma botao-pequeno" id="btn-fechar-expandido" title="Fechar visualização expandida (Esc)">
+                    <svg class="icone" aria-hidden="true"><use href="#icone-fechar"/></svg>
+                    <span>Fechar</span>
+                  </button>
+                </div>
+                <div class="preview-cena modo-3d" id="preview-cena" data-modo="3d">
+                  <div class="preview-painel" id="painel-3d" data-painel="3d" role="region" aria-label="Visualização 3D do item" hidden>
                     <div class="visor3d" id="visor3d">
                       <div class="visor3d-sobreposicao" id="visor3d-msg" hidden></div>
+                      <div class="visor3d-camera" id="visor3d-camera" role="group" aria-label="Controles da câmera" hidden>
+                        <button type="button" class="visor3d-camera-btn" id="btn-camera-zoom-in" title="Aproximar" aria-label="Aproximar a visualização 3D"><svg class="icone" aria-hidden="true"><use href="#icone-zoom-in"/></svg></button>
+                        <button type="button" class="visor3d-camera-btn" id="btn-camera-zoom-out" title="Afastar" aria-label="Afastar a visualização 3D"><svg class="icone" aria-hidden="true"><use href="#icone-zoom-out"/></svg></button>
+                        <button type="button" class="visor3d-camera-btn" id="btn-camera-reset" title="Voltar à posição inicial (R)" aria-label="Resetar a posição da câmera"><svg class="icone" aria-hidden="true"><use href="#icone-camera-reset"/></svg></button>
+                      </div>
                       <div class="visor3d-dica" id="visor3d-dica" hidden>Arraste para girar · role para ampliar</div>
                     </div>
                     <div class="visor3d-barra" id="visor3d-barra" hidden>
@@ -175,13 +266,13 @@
                   </div>
 
                   <div class="preview-vazio" id="preview-vazio">
-                    <div class="preview-vazio-icone" aria-hidden="true">◌</div>
-                    <strong id="preview-vazio-titulo">Pré-visualização</strong>
+                    <div class="preview-vazio-icone" aria-hidden="true"><svg class="icone"><use href="#icone-cubo"/></svg></div>
+                    <strong id="preview-vazio-titulo">Pré-visualização 3D</strong>
                     <span id="preview-vazio-texto">Selecione um item para visualizar.</span>
                   </div>
 
                   <div class="preview-erro" id="preview-erro" role="alert" hidden>
-                    <div class="preview-erro-icone" aria-hidden="true">⚠</div>
+                    <div class="preview-erro-icone" aria-hidden="true">!</div>
                     <strong>Não foi possível gerar a pré-visualização</strong>
                     <p id="preview-erro-texto"></p>
                     <span class="preview-erro-dica">Ajuste os campos ou as configurações e tente novamente.</span>
@@ -215,7 +306,7 @@
               <div class="secao-cabecalho">
                 <div>
                   <h3 class="secao-titulo" id="titulo-geracao">Gerar arquivos .3mf</h3>
-                  <p class="secao-descricao">Os arquivos são gravados na pasta de saída do projeto. Escolha o material e a qualidade de impressão para gerar arquivos prontos para imprimir.</p>
+                  <p class="secao-descricao">Escolha o material e a qualidade. Os arquivos saem prontos para imprimir na K2 Pro.</p>
                 </div>
               </div>
               <div class="perfil-geracao">
@@ -247,6 +338,8 @@
       </div>
     </main>
   </div>
+
+  <div class="scrim scrim-preview" id="preview-scrim" hidden></div>
 
   <datalist id="lista-logos"></datalist>
 

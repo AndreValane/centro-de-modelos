@@ -126,6 +126,11 @@ def svg_mask(caminho, w_px, h_px):
         raise ValueError("SVG com dimensoes invalidas: %s" % caminho)
 
     subs = []
+    ids = {}
+    for node in root.iter():
+        ident = node.get("id")
+        if ident:
+            ids[ident] = node
 
     def emit(pts, mat):
         if len(pts) < 3:
@@ -157,7 +162,7 @@ def svg_mask(caminho, w_px, h_px):
         return [(cx + rx * np.cos(t), cy + ry * np.sin(t))
                 for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]
 
-    def walk(el, mat_pai, fill_pai):
+    def walk(el, mat_pai, fill_pai, profundidade=0):
         tag = el.tag.split("}")[-1]
         if tag in ("defs", "clipPath", "mask", "symbol", "marker", "pattern",
                    "title", "desc", "metadata", "linearGradient", "radialGradient"):
@@ -168,9 +173,21 @@ def svg_mask(caminho, w_px, h_px):
         fill = _fill_el(el, fill_pai)
         mat = _mat_mul(mat_pai, _parse_transform(el.get("transform")))
 
+        if tag == "use":
+            href = (el.get("href") or el.get("{http://www.w3.org/1999/xlink}href")
+                    or el.get("xlink:href") or "")
+            if not href.startswith("#") or profundidade >= 12:
+                return
+            ref = ids.get(href[1:])
+            if ref is None:
+                return
+            ux, uy = _attr_num(el, "x", 0.0), _attr_num(el, "y", 0.0)
+            mat_use = _mat_mul(mat, (1.0, 0.0, 0.0, 1.0, ux, uy)) if (ux or uy) else mat
+            walk(ref, mat_use, fill, profundidade + 1)
+            return
         if tag in ("svg", "g", "a", "switch"):
             for ch in el:
-                walk(ch, mat, fill)
+                walk(ch, mat, fill, profundidade)
             return
         if fill is None:
             return

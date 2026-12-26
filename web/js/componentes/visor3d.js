@@ -5,7 +5,7 @@ import {
   LIMITE_CLIQUE_MS,
   LIMITE_CLIQUE_PX,
 } from '../config.js';
-import { eModeloAtual, gravarStorage, itemAtual, lerStorage, modeloAtual, state, uiDe } from '../estado.js';
+import { eModeloAtual, gravarStorage, itemAtual, lerStorage, modeloAtual, uiDe } from '../estado.js';
 import { criar, els, limpar } from '../dom.js';
 import { mensagemErro, normalizarIdFace } from '../util.js';
 import { mostrarToast } from './avisos.js';
@@ -48,6 +48,8 @@ export const visor = {
   versaoBuild: 0,
   construindo: false,
   pronto: false,
+  centro: null,         // centro da última cena enquadrada (para preservar/restaurar a câmera)
+  raio: 0,              // raio da última cena enquadrada
 };
 
 export function carregarThree() {
@@ -65,7 +67,7 @@ export function carregarThree() {
         THREE = null;
         OrbitControls = null;
         promessaThree = null;
-        erroThree = 'Não foi possível carregar o Three.js.';
+        erroThree = 'Não foi possível carregar o Three.js. Verifique os arquivos locais em web/vendor e tente novamente.';
         return false;
       });
   }
@@ -157,19 +159,29 @@ export function redimensionarVisor() {
   const h = Math.floor(host.clientHeight);
   if (w <= 0 || h <= 0) return;
   if (w === visor.largura && h === visor.altura) return;
+  const aspectoAnterior = visor.camera.aspect || 0;
+  const novoAspecto = w / h;
+  const mudouAspecto = Math.abs(novoAspecto - aspectoAnterior) > 1e-4;
+  // Ao expandir/recolher (ou girar a tela) o aspecto muda: guarda a pose relativa
+  // atual (direção + zoom normalizado pelo enquadramento padrão) e reaplica com o
+  // novo aspecto para o modelo continuar inteiro na tela sem perder o ângulo.
+  const relativa = (mudouAspecto && visor.pronto && visor.grupo && visor.centro)
+    ? capturarCameraRelativa()
+    : null;
   visor.largura = w;
   visor.altura = h;
   visor.renderer.setSize(w, h, false);
-  visor.camera.aspect = w / h;
+  visor.camera.aspect = novoAspecto;
   visor.camera.updateProjectionMatrix();
+  if (relativa && visor.centro) configurarCamera(visor.centro, visor.raio, relativa);
   desenharQuadro();
 }
 
 export function iniciarLoopVisor() {
-  if (visor.raf || !visor.renderer || state.aba !== '3d') return;
+  if (visor.raf || !visor.renderer) return;
   const passo = () => {
     visor.raf = null;
-    if (state.aba !== '3d' || !visor.renderer) return;
+    if (!visor.renderer) return;
     desenharQuadro();
     visor.raf = window.requestAnimationFrame(passo);
   };
@@ -237,6 +249,8 @@ export function limparCenaVisor() {
   visor.token = null;
   visor.construindo = false;
   visor.pronto = false;
+  visor.centro = null;
+  visor.raio = 0;
   resetarModoSelecao();
   removerDestaque3D();
   if (visor.grupo && visor.scene) {
@@ -254,27 +268,127 @@ export function limparCenaVisor() {
   }
   if (visor.dica) visor.dica.hidden = true;
   if (visor.renderer) desenharQuadro();
+  atualizarBarra3D();
 }
 
-function configurarCamera(centro, raio) {
+/** Distância de enquadramento padrão para um raio e aspecto (telas estreitas afastam a câmera). */
+function distanciaPadraoCamera(r, aspecto) {
+  const camera = visor.camera;
+  const fov = THREE.MathUtils.degToRad(camera.fov);
+  const asp = Math.max(0.3, Number(aspecto) || 1);
+  let distancia = (r / Math.sin(fov / 2)) * 0.94;
+  if (asp < 1) distancia *= Math.min(2.4, 1 / asp);
+  return distancia;
+}
+
+/**
+ * Lê a câmera atual em coordenadas relativas ao último centro/raio enquadrados.
+ * `fator` é normalizado pela distância padrão do aspecto ATUAL: 1 = enquadramento
+ * padrão, <1 = aproximado pelo usuário, >1 = afastado. Assim a pose sobrevive a
+ * mudanças de aspecto (expandir/recolher, redimensionar a janela).
+ */
+function capturarCameraRelativa() {
   const camera = visor.camera;
   const controls = visor.controls;
-  const r = Math.max(1, Number(raio) || 50);
-  const fov = THREE.MathUtils.degToRad(camera.fov);
-  const aspecto = Math.max(0.3, camera.aspect || 1);
-  let distancia = (r / Math.sin(fov / 2)) * 0.94;
-  if (aspecto < 1) distancia *= Math.min(1.6, 1 / aspecto);
+  if (!camera || !controls || !visor.centro || !(visor.raio > 0)) return null;
+  const offset = camera.position.clone().sub(controls.target);
+  const dist = offset.length();
+  if (dist < 1e-6) return null;
+  const distPadrao = distanciaPadraoCamera(visor.raio, camera.aspect);
+  if (!(distPadrao > 0)) return null;
+  return {
+    direcao: offset.normalize().toArray(),
+    fator: dist / distPadrao,
+    alvoOffset: controls.target.clone().sub(visor.centro).multiplyScalar(1 / visor.raio).toArray(),
+  };
+}
 
-  const direcao = new THREE.Vector3(0.42, 0.62, 0.9).normalize();
-  camera.position.copy(centro).addScaledVector(direcao, distancia);
-  camera.near = Math.max(0.05, distancia / 200);
-  camera.far = distancia * 20 + r * 6;
+function relativaValida(relativa) {
+  if (!relativa || typeof relativa !== 'object') return false;
+  const direcaoOk = Array.isArray(relativa.direcao)
+    && relativa.direcao.length === 3
+    && relativa.direcao.every((n) => Number.isFinite(Number(n)))
+    && (Number(relativa.direcao[0]) ** 2 + Number(relativa.direcao[1]) ** 2 + Number(relativa.direcao[2]) ** 2) > 1e-12;
+  const fatorOk = Number.isFinite(Number(relativa.fator)) && Number(relativa.fator) > 0;
+  const alvoOk = Array.isArray(relativa.alvoOffset)
+    && relativa.alvoOffset.length === 3
+    && relativa.alvoOffset.every((n) => Number.isFinite(Number(n)));
+  return direcaoOk && fatorOk && alvoOk;
+}
+
+function configurarCamera(centro, raio, relativa = null) {
+  const camera = visor.camera;
+  const controls = visor.controls;
+  if (!camera || !controls || !THREE) return;
+  const centroBase = centro || new THREE.Vector3();
+  const r = Math.max(1, Number(raio) || 50);
+  const distanciaPadrao = distanciaPadraoCamera(r, camera.aspect);
+
+  const direcaoPadrao = new THREE.Vector3(0.42, 0.62, 0.9).normalize();
+  const minDistance = Math.max(r * 0.5, distanciaPadrao * 0.22);
+  const maxDistance = Math.max(distanciaPadrao * 4.5, r * 8);
+
+  let direcao = direcaoPadrao;
+  let distancia = distanciaPadrao;
+  const alvo = centroBase.clone();
+
+  if (relativaValida(relativa)) {
+    distancia = Math.min(maxDistance, Math.max(minDistance, Number(relativa.fator) * distanciaPadrao));
+    const direcaoRelativa = new THREE.Vector3(
+      Number(relativa.direcao[0]),
+      Number(relativa.direcao[1]),
+      Number(relativa.direcao[2]),
+    );
+    if (direcaoRelativa.lengthSq() > 1e-12) direcao = direcaoRelativa.normalize();
+    alvo.addScaledVector(
+      new THREE.Vector3(
+        Number(relativa.alvoOffset[0]),
+        Number(relativa.alvoOffset[1]),
+        Number(relativa.alvoOffset[2]),
+      ),
+      r,
+    );
+  }
+
+  camera.position.copy(alvo).addScaledVector(direcao, distancia);
+  camera.near = Math.max(0.05, Math.min(distancia, distanciaPadrao) / 200);
+  camera.far = Math.max(distancia, distanciaPadrao) * 20 + r * 6;
   camera.updateProjectionMatrix();
 
-  controls.target.copy(centro);
-  controls.minDistance = Math.max(r * 0.5, distancia * 0.22);
-  controls.maxDistance = Math.max(distancia * 4.5, r * 8);
+  controls.target.copy(alvo);
+  controls.minDistance = minDistance;
+  controls.maxDistance = maxDistance;
   controls.update();
+
+  visor.centro = centroBase.clone();
+  visor.raio = r;
+}
+
+/** Volta a câmera à posição inicial padrão para a cena atual (sem alterar centro/raio). */
+export function resetarVista3D() {
+  if (!visor.pronto || !visor.grupo || !visor.centro || !THREE) return;
+  if (!visor.camera || !visor.controls) return;
+  configurarCamera(visor.centro, visor.raio, null);
+  desenharQuadro();
+}
+
+/** Aproxima (fator < 1) ou afasta (fator > 1) a câmera mantendo direção e alvo. */
+export function zoomCamera(fator) {
+  const camera = visor.camera;
+  const controls = visor.controls;
+  if (!camera || !controls) return;
+  const fatorNum = Number(fator);
+  if (!Number.isFinite(fatorNum) || fatorNum <= 0) return;
+  const dir = camera.position.clone().sub(controls.target);
+  const dist = dir.length();
+  if (dist < 1e-6) return;
+  dir.multiplyScalar(1 / dist);
+  const minDistance = Number.isFinite(controls.minDistance) ? controls.minDistance : 0;
+  const maxDistance = Number.isFinite(controls.maxDistance) ? controls.maxDistance : Infinity;
+  const novaDistancia = Math.min(maxDistance, Math.max(minDistance, dist * fatorNum));
+  camera.position.copy(controls.target).addScaledVector(dir, novaDistancia);
+  controls.update();
+  desenharQuadro();
 }
 
 /** Converte o polígono da placa (mm, y a partir do topo) para coordenadas 3D centradas. */
@@ -357,7 +471,7 @@ function construirPlaca(dados, versao) {
       carregarTextura(dados.textura_topo),
       carregarTextura(dados.textura_base),
     ]);
-    if (versao !== visor.versaoBuild) {
+    if (versao !== undefined && versao !== visor.versaoBuild) {
       if (texTopo) texTopo.dispose();
       if (texBase) texBase.dispose();
       descartarObjeto(grupo);
@@ -523,7 +637,7 @@ function sincronizarModoSelecaoUI() {
   canvas.style.cursor = ativo ? 'crosshair' : '';
   canvas.setAttribute('aria-label', ativo
     ? 'Visualização 3D interativa. Modo selecionar face ativo: clique em uma face para aplicá-la, arraste para girar e pressione Esc para cancelar.'
-    : 'Visualização 3D interativa. Arraste para girar, use a roda do mouse para ampliar e ative “Selecionar face” para escolher uma face.');
+    : 'Visualização 3D interativa. Arraste para girar, use a roda do mouse para ampliar, pressione F para ampliar a visualização e ative “Selecionar face” para escolher uma face.');
 }
 
 function resetarModoSelecao() {
@@ -624,14 +738,13 @@ export function atualizarBarra3D() {
 
   const interativo = temFaces && destinos.length > 0;
   const mostrarBarra = interativo
-    && state.aba === '3d'
     && !!visor.pronto
     && !!visor.msg && visor.msg.hidden
     && !!barra
     && !!destinosBox
     && !!modosBox;
 
-  // Sem barra/destinos aplicáveis (outra aba, cena limpa, modelo sem faces etc.):
+  // Sem barra/destinos aplicáveis (cena limpa, modelo sem faces etc.):
   // o modo de seleção é sempre desligado.
   if (!mostrarBarra && visor.modoSelecao) {
     visor.modoSelecao = false;
@@ -645,7 +758,7 @@ export function atualizarBarra3D() {
     if (interativo && visor.modoSelecao) {
       texto = 'Clique em uma face para aplicar · arraste para girar · Esc cancela';
     } else if (interativo) {
-      texto = 'Arraste para girar · role para ampliar · ative ‘Selecionar face’ para escolher uma face';
+      texto = 'Arraste para girar · role para ampliar · ative “Selecionar face” para escolher uma face';
     } else {
       texto = 'Arraste para girar · role para ampliar';
     }
@@ -665,7 +778,7 @@ export function atualizarBarra3D() {
       const lista = nomes.length <= 1
         ? (nomes[0] || '')
         : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
-      const texto = `Dica: você pode escolher a face de ${lista} ativando “Selecionar face” e clicando no modelo na aba 3D, ou pelos seletores de face acima.`;
+      const texto = `Dica: você pode escolher a face de ${lista} ativando “Selecionar face” e clicando no modelo na visualização 3D, ou pelos seletores de face acima.`;
       if (dicaForm.textContent !== texto) dicaForm.textContent = texto;
     } else if (dicaForm.textContent) {
       dicaForm.textContent = '';
@@ -720,6 +833,10 @@ export function atualizarBarra3D() {
     }
   }
 
+  if (els.visor3dCamera) {
+    els.visor3dCamera.hidden = !(visor.pronto && !!visor.grupo && !!visor.msg && visor.msg.hidden);
+  }
+
   if (!interativo) removerDestaque3D();
 }
 
@@ -746,10 +863,6 @@ export function removerDestaque3D() {
 
 /** Cria/atualiza os meshes translúcidos das faces atuais do item selecionado. */
 export function atualizarDestaque3D() {
-  if (state.aba !== '3d') {
-    removerDestaque3D();
-    return;
-  }
   const ctx = contextoInteracao3D();
   if (!ctx) {
     removerDestaque3D();
@@ -825,10 +938,6 @@ export function atualizarDestaque3D() {
 }
 
 export function sincronizarDestaque3D() {
-  if (state.aba !== '3d') {
-    removerDestaque3D();
-    return;
-  }
   atualizarDestaque3D();
 }
 
@@ -1005,6 +1114,9 @@ export async function renderizar3DSeNecessario(forcar = false) {
   const token = `${modelo.id}:${ui.previewVersao}`;
   if (!forcar && visor.token === token && (visor.construindo || visor.pronto)) return;
 
+  // Preserva a direção/zoom relativos da câmera ao reconstruir a cena do mesmo item.
+  const relativa = (visor.pronto && visor.grupo) ? capturarCameraRelativa() : null;
+
   visor.token = token;
   visor.pronto = false;
   visor.construindo = true;
@@ -1021,7 +1133,7 @@ export async function renderizar3DSeNecessario(forcar = false) {
     visorMostrarMensagem(
       'erro',
       'Visualizador 3D indisponível',
-      (erroThree || 'Não foi possível carregar o Three.js.') + ' As abas Frente e Verso continuam funcionando normalmente.',
+      erroThree || 'Não foi possível carregar o Three.js. Verifique os arquivos locais em web/vendor e tente novamente.',
       { acao: { rotulo: 'Tentar novamente', aoClicar: () => { renderizar3DSeNecessario(true); } } }
     );
     return;
@@ -1031,7 +1143,7 @@ export async function renderizar3DSeNecessario(forcar = false) {
     visorMostrarMensagem(
       'erro',
       'Visualizador 3D indisponível',
-      'Não foi possível iniciar o WebGL neste navegador. As abas Frente e Verso continuam funcionando normalmente.'
+      'Não foi possível iniciar o WebGL neste navegador. Atualize o navegador ou habilite o WebGL.'
     );
     return;
   }
@@ -1052,7 +1164,7 @@ export async function renderizar3DSeNecessario(forcar = false) {
     visorMostrarMensagem(
       'erro',
       'Não foi possível montar a visualização 3D',
-      mensagemErro(erro) + ' As abas Frente e Verso continuam funcionando normalmente.'
+      mensagemErro(erro)
     );
     return;
   }
@@ -1080,11 +1192,108 @@ export async function renderizar3DSeNecessario(forcar = false) {
 
   visorOcultarMensagem();
   redimensionarVisor();
-  configurarCamera(construcao.centro, construcao.raio);
+  configurarCamera(construcao.centro, construcao.raio, relativa);
   desenharQuadro();
   iniciarLoopVisor();
   atualizarBarra3D();
   atualizarDestaque3D();
+}
+
+/** Renderiza uma "foto" 3D da vista em um renderer offscreen e devolve um PNG (data URL) com fundo transparente. */
+export async function gerarMiniatura3D(vista, opcoes = {}) {
+  let construcao = null;
+  let renderer = null;
+  try {
+    if (!vista || typeof vista !== 'object') return '';
+    if (vista.tipo !== 'placa' && vista.tipo !== 'malha') return '';
+
+    const carregou = await carregarThree();
+    if (!carregou || !THREE) return '';
+
+    const tamanho = Math.max(96, Math.min(512, Number(opcoes && opcoes.tamanho) || 224));
+
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true,
+      powerPreference: 'low-power',
+    });
+    renderer.setPixelRatio(1);
+    renderer.setSize(tamanho, tamanho, false);
+    renderer.setClearColor(0x000000, 0);
+
+    if (vista.tipo === 'placa') {
+      construcao = await construirPlaca(vista, undefined);
+    } else {
+      construcao = construirMalha(vista);
+    }
+    if (!construcao || !construcao.grupo) return '';
+
+    const cena = new THREE.Scene();
+    cena.add(new THREE.AmbientLight(0xffffff, 1.35));
+
+    const luzPrincipal = new THREE.DirectionalLight(0xffffff, 2.2);
+    luzPrincipal.position.set(45, 90, 70);
+    cena.add(luzPrincipal);
+
+    const luzPreenchimento = new THREE.DirectionalLight(0xffffff, 0.9);
+    luzPreenchimento.position.set(-60, -30, 55);
+    cena.add(luzPreenchimento);
+
+    const luzTraseira = new THREE.DirectionalLight(0xffffff, 0.7);
+    luzTraseira.position.set(-35, 40, -70);
+    cena.add(luzTraseira);
+
+    cena.add(construcao.grupo);
+
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 6000);
+    const r = Math.max(1, Number(construcao.raio) || 1);
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    const distancia = (r / Math.sin(fov / 2)) * 0.86;
+    const direcao = new THREE.Vector3(0.42, 0.62, 0.9).normalize();
+    const centro = construcao.centro && typeof construcao.centro.clone === 'function'
+      ? construcao.centro.clone()
+      : new THREE.Vector3();
+    camera.position.copy(centro).addScaledVector(direcao, distancia);
+    camera.near = Math.max(0.05, distancia / 200);
+    camera.far = distancia * 20 + r * 6;
+    camera.lookAt(centro);
+    camera.updateProjectionMatrix();
+
+    renderer.render(cena, camera);
+
+    let dataUrl = '';
+    try {
+      dataUrl = renderer.domElement.toDataURL('image/png');
+    } catch (erro) {
+      console.warn('Não foi possível exportar a miniatura 3D:', erro);
+      return '';
+    }
+    return (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/png')) ? dataUrl : '';
+  } catch (erro) {
+    console.warn('Não foi possível gerar a miniatura 3D:', erro);
+    return '';
+  } finally {
+    if (construcao && construcao.grupo) {
+      try {
+        descartarObjeto(construcao.grupo);
+      } catch (erro) {
+        /* descarte opcional */
+      }
+    }
+    if (renderer) {
+      try {
+        renderer.dispose();
+      } catch (erro) {
+        /* descarte opcional */
+      }
+      try {
+        if (typeof renderer.forceContextLoss === 'function') renderer.forceContextLoss();
+      } catch (erro) {
+        /* descarte opcional */
+      }
+    }
+  }
 }
 
 export function inicializarVisor3D() {
@@ -1092,4 +1301,15 @@ export function inicializarVisor3D() {
   visor.msg = els.visor3dMsg;
   visor.dica = els.visor3dDica;
   visor.destinoFace = lerDestinoFace();
+
+  if (els.btnCameraZoomIn) {
+    els.btnCameraZoomIn.addEventListener('click', () => zoomCamera(0.82));
+  }
+  if (els.btnCameraZoomOut) {
+    els.btnCameraZoomOut.addEventListener('click', () => zoomCamera(1.22));
+  }
+  if (els.btnCameraReset) {
+    els.btnCameraReset.addEventListener('click', () => resetarVista3D());
+  }
+  atualizarBarra3D();
 }

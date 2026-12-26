@@ -5,7 +5,7 @@ import { confirmarAcao, mostrarToast } from './avisos.js';
 import { agendarSalvamento } from './persistencia.js';
 import { anexarCamposAgrupados, criarCampoFormulario } from './campos.js';
 import { agendarPreview } from './preview.js';
-import { atualizarDestaque3D, definirModoSelecao } from './visor3d.js';
+import { atualizarDestaque3D, definirModoSelecao, resetarVista3D } from './visor3d.js';
 import { renderizarBotoesGerar } from './geracao.js';
 import { renderizarGaleria } from './galeria.js';
 
@@ -56,6 +56,7 @@ export function selecionarItem(modelo, indice) {
   if (ui.itemSelecionado === indice) return;
   ui.itemSelecionado = indice;
   definirModoSelecao(false);
+  resetarVista3D();
   renderizarListaItens();
   renderizarFormularioItem();
   agendarPreview(modelo);
@@ -69,6 +70,7 @@ export function novoItem(modelo) {
   modelo.estado.itens.push(item);
   ui.itemSelecionado = modelo.estado.itens.length - 1;
   definirModoSelecao(false);
+  resetarVista3D();
 
   renderizarListaItens();
   renderizarFormularioItem();

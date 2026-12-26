@@ -4,6 +4,7 @@ import {
   eModeloAtual,
   gravarStorage,
   lerStorage,
+  modeloAtual,
   modelosExcluidos,
   removerStorage,
   state,
@@ -16,7 +17,8 @@ import { modeloProtegido, normalizarModelo } from '../modelo.js';
 import { confirmarAcao, mostrarToast } from './avisos.js';
 import { agendarSalvamento, atualizarSelo, salvarEstado } from './persistencia.js';
 import { carregarLogos } from './logos.js';
-import { atualizarPreview, limparImagensPreview, renderizarPreview } from './preview.js';
+import { EVENTO_MINIATURA, miniaturaDoModelo, removerMiniatura } from './miniaturas.js';
+import { atualizarPreview, renderizarPreview } from './preview.js';
 import { renderizarFormularioItem, renderizarFormularioParametros, renderizarListaItens } from './itens.js';
 import { renderizarBotoesGerar, renderizarResultados } from './geracao.js';
 import {
@@ -26,6 +28,83 @@ import {
   redimensionarVisor,
   renderizar3DSeNecessario,
 } from './visor3d.js';
+
+/* --------------------------------------------------------------------------
+   Ícone/foto do modelo (miniatura 3D gerada → miniatura do manifesto → texto)
+   -------------------------------------------------------------------------- */
+
+function textoIconeModelo(modelo) {
+  return (modelo && modelo.icone) || inicialDe(modelo && modelo.nome);
+}
+
+function imagemDoModelo(modelo) {
+  if (!modelo) return '';
+  const gerada = miniaturaDoModelo(modelo.id);
+  if (gerada) return gerada;
+  return modelo.miniatura ? urlSegura(modelo.miniatura, '') : '';
+}
+
+/** (Re)aplica a foto/ícone no quadro `.cartao-icone` de um cartão da galeria. */
+function preencherIconeCartao(icone, modelo) {
+  if (!icone || !modelo) return;
+  limpar(icone);
+  const textoIcone = textoIconeModelo(modelo);
+  const urlImagem = imagemDoModelo(modelo);
+  if (urlImagem) {
+    const img = document.createElement('img');
+    img.className = 'cartao-miniatura';
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.draggable = false;
+    img.addEventListener('error', () => {
+      if (img.parentNode !== icone) return;
+      // Miniatura indisponível: volta ao ícone/emoji do modelo.
+      img.remove();
+      icone.classList.remove('cartao-icone-miniatura');
+      icone.textContent = textoIcone;
+    });
+    img.src = urlImagem;
+    icone.classList.add('cartao-icone-miniatura');
+    icone.appendChild(img);
+  } else {
+    icone.classList.remove('cartao-icone-miniatura');
+    icone.textContent = textoIcone;
+  }
+}
+
+/** (Re)aplica a foto/ícone no cabeçalho do modelo selecionado. */
+function renderizarIconeCabecalho(modelo) {
+  const el = els.modeloIcone;
+  if (!el) return;
+  limpar(el);
+  if (!modelo) {
+    el.classList.remove('modelo-icone-foto');
+    el.textContent = '◆';
+    return;
+  }
+  const textoIcone = textoIconeModelo(modelo);
+  const urlImagem = imagemDoModelo(modelo);
+  if (urlImagem) {
+    const img = document.createElement('img');
+    img.className = 'modelo-icone-img';
+    img.alt = '';
+    img.decoding = 'async';
+    img.draggable = false;
+    img.addEventListener('error', () => {
+      if (img.parentNode !== el) return;
+      img.remove();
+      el.classList.remove('modelo-icone-foto');
+      el.textContent = textoIcone;
+    });
+    el.classList.add('modelo-icone-foto');
+    img.src = urlImagem;
+    el.appendChild(img);
+  } else {
+    el.classList.remove('modelo-icone-foto');
+    el.textContent = textoIcone;
+  }
+}
 
 /* --------------------------------------------------------------------------
    Carregamento e galeria de modelos
@@ -102,26 +181,7 @@ export function renderizarGaleria() {
 
     const icone = criar('span', 'cartao-icone');
     icone.setAttribute('aria-hidden', 'true');
-    const textoIcone = modelo.icone || inicialDe(modelo.nome);
-    const urlMiniatura = modelo.miniatura ? urlSegura(modelo.miniatura, '') : '';
-    if (urlMiniatura) {
-      const img = document.createElement('img');
-      img.className = 'cartao-miniatura';
-      img.alt = '';
-      img.loading = 'lazy';
-      img.draggable = false;
-      img.addEventListener('error', () => {
-        // Miniatura indisponível: volta ao ícone/emoji do modelo.
-        img.remove();
-        icone.classList.remove('cartao-icone-miniatura');
-        icone.textContent = textoIcone;
-      });
-      img.src = urlMiniatura;
-      icone.classList.add('cartao-icone-miniatura');
-      icone.appendChild(img);
-    } else {
-      icone.textContent = textoIcone;
-    }
+    preencherIconeCartao(icone, modelo);
 
     const textos = criar('span', 'cartao-texto');
     const nome = criar('span', 'cartao-nome', modelo.nome);
@@ -153,6 +213,9 @@ export function selecionarModelo(id, { salvarAnterior = true } = {}) {
   const modelo = state.modelos.find((m) => m.id === id);
   if (!modelo) return;
 
+  // Em telas pequenas a galeria é um drawer: fecha para exibir o modelo escolhido.
+  if (estaGaleriaAberta()) fecharGaleria({ restaurarFoco: false });
+
   if (salvarAnterior && state.modeloId && state.modeloId !== id) {
     const anterior = state.modelos.find((m) => m.id === state.modeloId);
     if (anterior) {
@@ -172,7 +235,6 @@ export function selecionarModelo(id, { salvarAnterior = true } = {}) {
   if (mudou) {
     pararLoopVisor();
     limparCenaVisor();
-    limparImagensPreview();
   }
 
   const ui = uiDe(modelo);
@@ -196,12 +258,6 @@ export function selecionarModelo(id, { salvarAnterior = true } = {}) {
   renderizarPreview();
   atualizarSelo();
 
-  if (state.aba === '3d' && total && ui.preview && ui.preview.dados) {
-    renderizar3DSeNecessario();
-    redimensionarVisor();
-    iniciarLoopVisor();
-  }
-
   if (total) {
     atualizarPreview(modelo);
   } else {
@@ -214,7 +270,7 @@ export function selecionarModelo(id, { salvarAnterior = true } = {}) {
 }
 
 export function renderizarCabecalhoModelo(modelo) {
-  els.modeloIcone.textContent = modelo.icone || inicialDe(modelo.nome);
+  renderizarIconeCabecalho(modelo);
   els.modeloNome.textContent = modelo.nome;
   els.modeloDescricao.textContent = modelo.descricao || '';
   els.modeloDescricao.hidden = !modelo.descricao;
@@ -288,7 +344,6 @@ export function cancelarPendenciasDoModelo(ui) {
 export function limparSelecaoAposExclusao() {
   pararLoopVisor();
   limparCenaVisor();
-  limparImagensPreview();
   limpar(els.resultadosGeracao);
   limpar(els.listaItens);
   limpar(els.formItem);
@@ -339,6 +394,7 @@ export async function excluirModelo(modelo) {
 
     modelosExcluidos.add(modelo.id);
     ui.excluindo = false;
+    removerMiniatura(modelo.id);
 
     const eraSelecionado = state.modeloId === modelo.id;
     const idAtual = eraSelecionado ? null : state.modeloId;
@@ -374,3 +430,116 @@ export async function excluirModelo(modelo) {
     mostrarToast(`Não foi possível excluir o modelo: ${mensagemErro(erro)}`, 'erro');
   }
 }
+
+/* --------------------------------------------------------------------------
+   Drawer da galeria (telas ≤ 1279px)
+   -------------------------------------------------------------------------- */
+
+export function estaGaleriaAberta() {
+  return !!(els.colunaGaleria && els.colunaGaleria.classList.contains('aberta'));
+}
+
+export function abrirGaleria() {
+  if (!els.colunaGaleria) return;
+  els.colunaGaleria.classList.add('aberta');
+  if (els.scrimGaleria) els.scrimGaleria.hidden = false;
+  if (els.btnAbrirGaleria) els.btnAbrirGaleria.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('galeria-aberta');
+  if (els.btnFecharGaleria) {
+    // O drawer usa visibility/transform com transição: foca no próximo quadro, quando já está visível.
+    window.requestAnimationFrame(() => {
+      try {
+        if (estaGaleriaAberta()) els.btnFecharGaleria.focus({ preventScroll: true });
+      } catch (erro) {
+        /* elemento pode não ser focável */
+      }
+    });
+  }
+}
+
+export function fecharGaleria({ restaurarFoco = true } = {}) {
+  if (!els.colunaGaleria) return;
+  const estavaAberta = estaGaleriaAberta();
+  els.colunaGaleria.classList.remove('aberta');
+  if (els.scrimGaleria) els.scrimGaleria.hidden = true;
+  if (els.btnAbrirGaleria) els.btnAbrirGaleria.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('galeria-aberta');
+  if (restaurarFoco && estavaAberta && els.btnAbrirGaleria) {
+    try {
+      els.btnAbrirGaleria.focus({ preventScroll: true });
+    } catch (erro) {
+      /* elemento pode não ser focável */
+    }
+  }
+}
+
+let eventosGaleriaInicializados = false;
+
+export function inicializarEventosGaleria() {
+  if (eventosGaleriaInicializados) return;
+  eventosGaleriaInicializados = true;
+
+  if (els.btnAbrirGaleria) {
+    els.btnAbrirGaleria.addEventListener('click', () => abrirGaleria());
+  }
+  if (els.btnFecharGaleria) {
+    els.btnFecharGaleria.addEventListener('click', () => fecharGaleria());
+  }
+  if (els.scrimGaleria) {
+    els.scrimGaleria.addEventListener('click', () => fecharGaleria());
+  }
+  window.addEventListener('keydown', (ev) => {
+    if ((ev.key === 'Escape' || ev.key === 'Esc')
+      && estaGaleriaAberta()
+      && !document.querySelector('dialog[open]')) {
+      fecharGaleria();
+    }
+  });
+
+  // Se a janela crescer para o layout desktop com o drawer aberto, fecha o drawer
+  // (o scrim e o bloqueio de rolagem não podem ficar presos na tela larga).
+  if (typeof window.matchMedia === 'function') {
+    const mqDesktop = window.matchMedia('(min-width: 1280px)');
+    const aoMudarLargura = (ev) => {
+      if (ev.matches && estaGaleriaAberta()) fecharGaleria({ restaurarFoco: false });
+    };
+    if (typeof mqDesktop.addEventListener === 'function') mqDesktop.addEventListener('change', aoMudarLargura);
+    else if (typeof mqDesktop.addListener === 'function') mqDesktop.addListener(aoMudarLargura);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Atualização ao vivo das miniaturas (evento disparado por miniaturas.js)
+   -------------------------------------------------------------------------- */
+
+let eventoMiniaturaRegistrado = false;
+
+function registrarEventoMiniatura() {
+  if (eventoMiniaturaRegistrado) return;
+  eventoMiniaturaRegistrado = true;
+  window.addEventListener(EVENTO_MINIATURA, (ev) => {
+    try {
+      const detalhe = ev && ev.detail ? ev.detail : null;
+      const id = detalhe && detalhe.modelId ? String(detalhe.modelId) : '';
+      if (!id) return;
+
+      const modelo = state.modelos.find((m) => m && m.id === id);
+      if (modelo) {
+        for (const botao of els.galeria.querySelectorAll('.cartao-modelo')) {
+          if (botao.dataset.modelo !== id) continue;
+          const icone = botao.querySelector('.cartao-icone');
+          if (icone) preencherIconeCartao(icone, modelo);
+        }
+      }
+
+      if (state.modeloId === id) {
+        const atual = modeloAtual();
+        if (atual) renderizarIconeCabecalho(atual);
+      }
+    } catch (erro) {
+      /* atualização visual não deve interromper o fluxo */
+    }
+  });
+}
+
+registrarEventoMiniatura();
